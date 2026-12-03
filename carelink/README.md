@@ -131,6 +131,11 @@ For verbose output:
 pytest -v
 ```
 
+Verified in GitHub Actions CI (`../.github/workflows/ci.yml`):
+- **165 tests passed** (`pytest -v --tb=short` on Python 3.12)
+- **PostgreSQL 16 integration** (`alembic upgrade head` and idempotent `python -m app.database.seed`)
+- **Docker build & healthcheck** (`GET /health` HTTP 200)
+
 ## Project Status
 
 Active prototype / portfolio project in ongoing development.
