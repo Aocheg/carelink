@@ -1,5 +1,7 @@
 # CareLink
 
+[![CI](https://github.com/Aocheg/carelink/actions/workflows/ci.yml/badge.svg)](https://github.com/Aocheg/carelink/actions/workflows/ci.yml)
+
 A Python-based healthcare workflow and clinical continuity platform built with FastAPI, SQLAlchemy, and PostgreSQL/SQLite to support hospital workflows, clinical documentation, and patient safety.
 
 ## Overview
