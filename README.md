@@ -1,8 +1,13 @@
 # CareLink
 
 [![CI](https://github.com/Aocheg/carelink/actions/workflows/ci.yml/badge.svg)](https://github.com/Aocheg/carelink/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Render-46E3B7?style=flat-square&logo=render&logoColor=black)](https://carelink-7c5b.onrender.com/)
 
 A Python-based healthcare workflow and clinical continuity platform built with FastAPI, SQLAlchemy, and PostgreSQL/SQLite to support hospital workflows, clinical documentation, and patient safety.
+
+- **Live Web Dashboard:** https://carelink-7c5b.onrender.com/
+- **Live API Docs (Swagger UI):** https://carelink-7c5b.onrender.com/docs
+- **Live Health Check:** https://carelink-7c5b.onrender.com/health
 
 ## Overview
 
