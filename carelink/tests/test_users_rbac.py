@@ -539,3 +539,127 @@ def test_clinical_rbac_pharmacist_cannot_admit_patient(db):
     assert "cannot admit patients" in str(exc.value)
 
 
+# ==========================================
+# 6. HTTP Endpoint RBAC Enforcement Tests
+# ==========================================
+
+def _token_headers(user):
+    token = create_access_token(
+        user_id=user.id,
+        username=user.username,
+        role=user.role,
+    )
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_http_endpoints_require_authentication(client):
+    assert client.post("/users/", json={"username": "x", "full_name": "X", "role": "ADMIN", "password": "pw"}).status_code == 401
+    assert client.get("/patients/").status_code == 401
+    assert client.post("/patients/", json={"full_name": "Test", "allergy_status": "None"}).status_code == 401
+    assert client.get("/admissions/").status_code == 401
+    assert client.get("/facilities/").status_code == 401
+    assert client.get("/wards/").status_code == 401
+    assert client.get("/vitals/1").status_code == 401
+    assert client.get("/medications/1").status_code == 401
+    assert client.get("/investigations/late").status_code == 401
+    assert client.get("/clinical/handover/1").status_code == 401
+    assert client.get("/clinical/timeline/1").status_code == 401
+    assert client.get("/clinical/alerts/1").status_code == 401
+
+
+def test_http_create_user_requires_admin(client, db):
+    nurse = create_user(
+        db,
+        username="http.nurse.no_admin",
+        full_name="Nurse NonAdmin",
+        role="NURSE",
+        password="ValidPassword123",
+    )
+    resp = client.post(
+        "/users/",
+        headers=_token_headers(nurse),
+        json={
+            "username": "sneaky.admin",
+            "full_name": "Sneaky Admin",
+            "role": "ADMIN",
+            "password": "ValidPassword123",
+        },
+    )
+    assert resp.status_code == 403
+
+
+def test_http_clinical_role_boundaries_and_actor_attribution(client, db):
+    from datetime import date
+
+    patient, ward, bed, admission = _setup_clinical_context(db)
+    doctor = create_user(db, username="http.doc", full_name="HTTP Doc", role="DOCTOR", password="ValidPassword123")
+    nurse = create_user(db, username="http.nurse", full_name="HTTP Nurse", role="NURSE", password="ValidPassword123")
+    pharmacist = create_user(db, username="http.pharm", full_name="HTTP Pharm", role="PHARMACIST", password="ValidPassword123")
+
+    # Nurse cannot prescribe via HTTP (403)
+    prescribe_resp = client.post(
+        "/medications/",
+        headers=_token_headers(nurse),
+        json={
+            "admission_id": admission.id,
+            "medication_name": "Ceftriaxone",
+            "dose": "1g",
+            "route": "IV",
+            "frequency": "OD",
+            "start_date": str(date.today()),
+            "prescribed_by": doctor.id,  # Attempted spoofing of doctor.id
+            "status": "ACTIVE",
+        },
+    )
+    assert prescribe_resp.status_code == 403
+
+    # Pharmacist cannot record vitals via HTTP (403)
+    vitals_resp = client.post(
+        "/vitals/",
+        headers=_token_headers(pharmacist),
+        json={
+            "admission_id": admission.id,
+            "recorded_by": nurse.id,
+            "systolic_bp": 120,
+            "diastolic_bp": 80,
+            "pulse": 75,
+            "temperature": 36.7,
+            "respiratory_rate": 16,
+            "spo2": 99.0,
+            "measurement_status": "COMPLETE",
+        },
+    )
+    assert vitals_resp.status_code == 403
+
+    # Nurse cannot authorize discharge via HTTP (403)
+    discharge_resp = client.post(
+        f"/admissions/{admission.id}/discharge",
+        headers=_token_headers(nurse),
+        json={
+            "discharged_by": doctor.id,
+            "discharge_summary": "Unauthorized discharge attempt",
+        },
+    )
+    assert discharge_resp.status_code == 403
+
+    # Nurse recording vitals with spoofed recorded_by attributes to authenticated nurse.id
+    ok_vitals = client.post(
+        "/vitals/",
+        headers=_token_headers(nurse),
+        json={
+            "admission_id": admission.id,
+            "recorded_by": doctor.id,
+            "systolic_bp": 120,
+            "diastolic_bp": 80,
+            "pulse": 75,
+            "temperature": 36.7,
+            "respiratory_rate": 16,
+            "spo2": 99.0,
+            "measurement_status": "COMPLETE",
+        },
+    )
+    assert ok_vitals.status_code == 201
+    assert ok_vitals.json()["recorded_by"] == nurse.id
+
+
+

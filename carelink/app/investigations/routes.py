@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.database.connection import SessionLocal
+from app.database.connection import get_db
 from app.investigations.schemas import (
     InvestigationOrderCreate,
     InvestigationOrderResponse,
@@ -14,19 +14,13 @@ from app.investigations.service import (
     get_late_investigations,
     record_investigation_result,
 )
+from app.users.dependencies import require_permission
+from app.users.models import User
 
 router = APIRouter(
     prefix="/investigations",
     tags=["Investigations"],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 
 @router.post(
@@ -37,9 +31,13 @@ def get_db():
 def create_investigation_order_endpoint(
     order: InvestigationOrderCreate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("investigations:order")),
 ):
     try:
-        return create_investigation_order(db, order)
+        secured_order = order.model_copy(
+            update={"ordered_by": current_user.id}
+        )
+        return create_investigation_order(db, secured_order)
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err))
 
@@ -51,6 +49,7 @@ def create_investigation_order_endpoint(
 def get_investigations_by_admission_endpoint(
     admission_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("investigations:read")),
 ):
     try:
         return get_investigations_by_admission(db, admission_id)
@@ -66,9 +65,13 @@ def get_investigations_by_admission_endpoint(
 def record_investigation_result_endpoint(
     result: InvestigationResultCreate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("investigations:record")),
 ):
     try:
-        return record_investigation_result(db, result)
+        secured_result = result.model_copy(
+            update={"recorded_by": current_user.id}
+        )
+        return record_investigation_result(db, secured_result)
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err))
 
@@ -81,6 +84,7 @@ def get_late_investigations_endpoint(
     urgent_hours: int = 6,
     stat_hours: int = 2,
     db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("investigations:read")),
 ):
     return get_late_investigations(
         db,

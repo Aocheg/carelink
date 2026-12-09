@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from app.database.connection import SessionLocal
+from app.database.connection import get_db
 from app.patients.schemas import (
     PatientCreate,
     PatientResponse,
@@ -17,6 +17,8 @@ from app.patients.service import (
     get_next_of_kins,
 )
 from app.audit.service import create_audit_log
+from app.users.dependencies import require_permission
+from app.users.models import User
 
 router = APIRouter(
     prefix="/patients",
@@ -24,17 +26,12 @@ router = APIRouter(
 )
 
 
-def get_db():
-    db = SessionLocal()
-
-    try:
-        yield db
-    finally:
-        db.close()
-
-
 @router.post("/", response_model=PatientResponse, status_code=201)
-def create_patient_endpoint(patient: PatientCreate, db: Session = Depends(get_db)):
+def create_patient_endpoint(
+    patient: PatientCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("patients:create")),
+):
     existing_patient = find_duplicate_patient(
         db,
         patient.full_name,
@@ -52,7 +49,7 @@ def create_patient_endpoint(patient: PatientCreate, db: Session = Depends(get_db
 
         create_audit_log(
             db,
-            user_id=None,
+            user_id=current_user.id,
             action="CREATE",
             entity_type="PATIENT",
             entity_id=saved_patient.id,
@@ -70,7 +67,8 @@ def create_patient_endpoint(patient: PatientCreate, db: Session = Depends(get_db
 
 @router.get("/", response_model=list[PatientResponse])
 def get_patients_endpoint(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("patients:read")),
 ):
     patients = get_patients(db)
 
@@ -82,7 +80,8 @@ def search_patients_endpoint(
     name: str | None = None,
     phone_number: str | None = None,
     patient_number: str | None = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("patients:read")),
 ):
     patients = search_patients(
         db,
@@ -100,7 +99,8 @@ def search_patients_endpoint(
 def create_next_of_kin_endpoint(
     patient_id: int,
     kin: NextOfKinCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("patients:create")),
 ):
     patient = get_patient_by_id(db, patient_id)
 
@@ -123,7 +123,8 @@ def create_next_of_kin_endpoint(
 )
 def get_next_of_kins_endpoint(
     patient_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("patients:read")),
 ):
     patient = get_patient_by_id(db, patient_id)
 
@@ -142,7 +143,8 @@ def get_next_of_kins_endpoint(
 @router.get("/{patient_id}", response_model=PatientResponse)
 def get_patient_endpoint(
     patient_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("patients:read")),
 ):
     patient = get_patient_by_id(db, patient_id)
 

@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.database.connection import SessionLocal
+from app.database.connection import get_db
+from app.users.dependencies import require_permission
+from app.users.models import User
 from app.vitals.schemas import VitalSignCreate, VitalSignResponse
 from app.vitals.service import (
     create_vital_sign,
@@ -16,15 +18,6 @@ router = APIRouter(
 )
 
 
-def get_db():
-    db = SessionLocal()
-
-    try:
-        yield db
-    finally:
-        db.close()
-
-
 @router.post(
     "/",
     response_model=VitalSignResponse,
@@ -33,9 +26,13 @@ def get_db():
 def create_vital_sign_endpoint(
     vital: VitalSignCreate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("vitals:create")),
 ):
     try:
-        return create_vital_sign(db, vital)
+        secured_vital = vital.model_copy(
+            update={"recorded_by": current_user.id}
+        )
+        return create_vital_sign(db, secured_vital)
 
     except ValueError as error:
         raise HTTPException(
@@ -51,6 +48,7 @@ def create_vital_sign_endpoint(
 def get_vital_signs_by_admission_endpoint(
     admission_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("vitals:read")),
 ):
     try:
         return get_vital_signs_by_admission(
@@ -72,6 +70,7 @@ def get_vital_signs_by_admission_endpoint(
 def get_vital_sign_endpoint(
     vital_sign_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("vitals:read")),
 ):
     vital_sign = get_vital_sign_by_id(
         db,

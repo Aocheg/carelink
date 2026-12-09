@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.database.connection import SessionLocal
+from app.database.connection import get_db
 from app.facilities.schemas import (
     FacilityCreate,
     FacilityResponse,
@@ -11,21 +11,14 @@ from app.facilities.service import (
     get_facilities,
     get_facility_by_id,
 )
+from app.users.dependencies import require_permission
+from app.users.models import User
 
 
 router = APIRouter(
     prefix="/facilities",
     tags=["Facilities"]
 )
-
-
-def get_db():
-    db = SessionLocal()
-
-    try:
-        yield db
-    finally:
-        db.close()
 
 
 @router.post(
@@ -35,7 +28,8 @@ def get_db():
 )
 def create_facility_endpoint(
     facility: FacilityCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("facilities:create")),
 ):
     return create_facility(db, facility)
 
@@ -45,7 +39,8 @@ def create_facility_endpoint(
     response_model=list[FacilityResponse]
 )
 def get_facilities_endpoint(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("facilities:read")),
 ):
     return get_facilities(db)
 
@@ -56,7 +51,8 @@ def get_facilities_endpoint(
 )
 def get_facility_endpoint(
     facility_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("facilities:read")),
 ):
     facility = get_facility_by_id(db, facility_id)
 

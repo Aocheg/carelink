@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.users.security import hash_password, verify_password
 from app.users.service import create_user
+from app.users.tokens import create_access_token
 
 def test_hash_password_does_not_return_plaintext():
     password = "mySecret123"
@@ -77,9 +78,22 @@ def test_create_user_stores_password_hash(db):
         user.password_hash,
     ) is False
 
-def test_create_user_api_hashes_password(client):
+def test_create_user_api_hashes_password(client, db):
+    admin = create_user(
+        db,
+        username="admin.security",
+        full_name="Security Admin",
+        role="ADMIN",
+        password="AdminSecret123",
+    )
+    token = create_access_token(
+        user_id=admin.id,
+        username=admin.username,
+        role=admin.role,
+    )
     response = client.post(
         "/users/",
+        headers={"Authorization": f"Bearer {token}"},
         json={
             "username": "api.security",
             "full_name": "API Security User",

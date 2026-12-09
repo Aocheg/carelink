@@ -717,13 +717,19 @@ def test_deterministic_clinical_alerts_red_flags():
 # ==========================================
 
 def test_clinical_routes_via_client(client, db):
+    from app.users.tokens import create_access_token
+
     env = setup_clinical_environment(db)
     admission = env["admission"]
     doctor = env["doctor"]
+    doc_headers = {
+        "Authorization": f"Bearer {create_access_token(user_id=doctor.id, username=doctor.username, role=doctor.role)}"
+    }
 
     # 1. Post clinical note
     note_resp = client.post(
         "/clinical/notes",
+        headers=doc_headers,
         json={
             "admission_id": admission.id,
             "author_id": doctor.id,
@@ -737,26 +743,27 @@ def test_clinical_routes_via_client(client, db):
     assert note_data["note_type"] == "DOCTOR_REVIEW"
 
     # 2. Get handover summary
-    handover_resp = client.get(f"/clinical/handover/{admission.id}")
+    handover_resp = client.get(f"/clinical/handover/{admission.id}", headers=doc_headers)
     assert handover_resp.status_code == 200
     handover_data = handover_resp.json()
     assert handover_data["admission_id"] == admission.id
     assert handover_data["patient_name"] == "Eleanor Vance"
 
     # 3. Get timeline
-    timeline_resp = client.get(f"/clinical/timeline/{admission.id}")
+    timeline_resp = client.get(f"/clinical/timeline/{admission.id}", headers=doc_headers)
     assert timeline_resp.status_code == 200
     timeline_data = timeline_resp.json()
     assert len(timeline_data) >= 2  # Admission + Note
 
     # 4. Get alerts
-    alerts_resp = client.get(f"/clinical/alerts/{admission.id}")
+    alerts_resp = client.get(f"/clinical/alerts/{admission.id}", headers=doc_headers)
     assert alerts_resp.status_code == 200
     assert alerts_resp.json()["admission_id"] == admission.id
 
     # 5. Discharge via endpoint
     discharge_resp = client.post(
         f"/admissions/{admission.id}/discharge",
+        headers=doc_headers,
         json={
             "discharged_by": doctor.id,
             "discharge_summary": "Discharged home in stable condition.",

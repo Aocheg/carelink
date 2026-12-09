@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.database.connection import SessionLocal
+from app.database.connection import get_db
 from app.admissions.schemas import (
     AdmissionCreate,
     AdmissionDischarge,
@@ -13,22 +13,14 @@ from app.admissions.service import (
     get_admissions,
     get_admission_by_id,
 )
-
+from app.users.dependencies import require_permission
+from app.users.models import User
 
 
 router = APIRouter(
     prefix="/admissions",
     tags=["Admissions"]
 )
-
-
-def get_db():
-    db = SessionLocal()
-
-    try:
-        yield db
-    finally:
-        db.close()
 
 
 @router.post(
@@ -38,12 +30,16 @@ def get_db():
 )
 def create_admission_endpoint(
     admission: AdmissionCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("admissions:create")),
 ):
     try:
+        secured_admission = admission.model_copy(
+            update={"admitted_by": current_user.id}
+        )
         return create_admission(
             db,
-            admission
+            secured_admission,
         )
 
     except ValueError as error:
@@ -58,7 +54,8 @@ def create_admission_endpoint(
     response_model=list[AdmissionResponse]
 )
 def get_admissions_endpoint(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("admissions:read")),
 ):
     return get_admissions(db)
 
@@ -69,7 +66,8 @@ def get_admissions_endpoint(
 )
 def get_admission_endpoint(
     admission_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("admissions:read")),
 ):
     admission = get_admission_by_id(
         db,
@@ -93,12 +91,13 @@ def discharge_admission_endpoint(
     admission_id: int,
     discharge_data: AdmissionDischarge,
     db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("discharge:authorize")),
 ):
     try:
         return discharge_admission(
             db,
             admission_id,
-            discharged_by=discharge_data.discharged_by,
+            discharged_by=current_user.id,
             discharge_summary=discharge_data.discharge_summary,
         )
     except ValueError as error:

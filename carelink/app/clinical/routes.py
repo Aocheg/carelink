@@ -16,22 +16,14 @@ from app.clinical.service import (
     get_clinical_notes_by_admission,
     get_unified_clinical_timeline,
 )
-from app.database.connection import SessionLocal
-from app.users.dependencies import require_roles
+from app.database.connection import get_db
+from app.users.dependencies import get_current_user, require_permission, require_roles
 from app.users.models import User
 
 router = APIRouter(
     prefix="/clinical",
     tags=["Clinical"],
 )
-
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 
 @router.post(
@@ -42,9 +34,13 @@ def get_db():
 def create_clinical_note_endpoint(
     note: ClinicalNoteCreate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("clinical_notes:create")),
 ):
     try:
-        return create_clinical_note(db, note)
+        secured_note = note.model_copy(
+            update={"author_id": current_user.id}
+        )
+        return create_clinical_note(db, secured_note)
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err))
 
@@ -57,6 +53,7 @@ def get_clinical_notes_endpoint(
     admission_id: int,
     note_type: str | None = None,
     db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("clinical_notes:read")),
 ):
     try:
         return get_clinical_notes_by_admission(db, admission_id, note_type=note_type)
@@ -71,6 +68,7 @@ def get_clinical_notes_endpoint(
 def get_handover_summary_endpoint(
     admission_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     try:
         return generate_handover_summary(db, admission_id)
@@ -85,6 +83,7 @@ def get_handover_summary_endpoint(
 def get_unified_clinical_timeline_endpoint(
     admission_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     try:
         return get_unified_clinical_timeline(db, admission_id)
@@ -98,6 +97,7 @@ def get_unified_clinical_timeline_endpoint(
 def get_admission_alerts_endpoint(
     admission_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     try:
         return get_admission_alerts(db, admission_id)

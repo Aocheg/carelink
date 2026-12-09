@@ -39,7 +39,8 @@ def get_db():
 )
 def create_user_endpoint(
     user: UserCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(require_roles("ADMIN")),
 ):
     try:
         return create_user(

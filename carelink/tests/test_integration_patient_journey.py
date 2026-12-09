@@ -98,6 +98,14 @@ def test_end_to_end_patient_journey_via_http_api(client, db):
     doc_token = login_doc.json()["access_token"]
     doc_headers = {"Authorization": f"Bearer {doc_token}"}
 
+    login_nurse = client.post("/users/login", json={"username": "journey.nurse", "password": "NursePassword123!"})
+    assert login_nurse.status_code == 200
+    nurse_headers = {"Authorization": f"Bearer {login_nurse.json()['access_token']}"}
+
+    login_lab = client.post("/users/login", json={"username": "journey.lab", "password": "LabPassword123!"})
+    assert login_lab.status_code == 200
+    lab_headers = {"Authorization": f"Bearer {login_lab.json()['access_token']}"}
+
     # Verify /users/me works for authenticated doctor
     me_resp = client.get("/users/me", headers=doc_headers)
     assert me_resp.status_code == 200
@@ -119,7 +127,7 @@ def test_end_to_end_patient_journey_via_http_api(client, db):
         "allergy_status": "Penicillin",
         "allergy_details": "Severe facial swelling and wheezing in 2018",
     }
-    patient_resp = client.post("/patients/", json=patient_payload)
+    patient_resp = client.post("/patients/", headers=nurse_headers, json=patient_payload)
     assert patient_resp.status_code == 201
     patient_data = patient_resp.json()
     patient_id = patient_data["id"]
@@ -132,19 +140,19 @@ def test_end_to_end_patient_journey_via_http_api(client, db):
         "address": "14 Totter's Lane, London",
         "is_primary": True,
     }
-    kin_resp = client.post(f"/patients/{patient_id}/next-of-kin", json=kin_payload)
+    kin_resp = client.post(f"/patients/{patient_id}/next-of-kin", headers=nurse_headers, json=kin_payload)
     assert kin_resp.status_code in (200, 201)
 
     # --- Step 3: Facility, Ward, and Bed Setup ---
-    facility_resp = client.post("/facilities/", json={"name": "St. Jude Hospital", "description": "Acute General Hospital"})
+    facility_resp = client.post("/facilities/", headers=admin_headers, json={"name": "St. Jude Hospital", "description": "Acute General Hospital"})
     assert facility_resp.status_code == 201
     facility_id = facility_resp.json()["id"]
 
-    ward_resp = client.post("/wards/", json={"facility_id": facility_id, "name": "Emergency Assessment Unit (EAU)"})
+    ward_resp = client.post("/wards/", headers=admin_headers, json={"facility_id": facility_id, "name": "Emergency Assessment Unit (EAU)"})
     assert ward_resp.status_code == 201
     ward_id = ward_resp.json()["id"]
 
-    bed_resp = client.post("/wards/beds", json={"ward_id": ward_id, "bed_number": "EAU-01"})
+    bed_resp = client.post("/wards/beds", headers=admin_headers, json={"ward_id": ward_id, "bed_number": "EAU-01"})
     assert bed_resp.status_code == 201
     bed_id = bed_resp.json()["id"]
 
@@ -158,7 +166,7 @@ def test_end_to_end_patient_journey_via_http_api(client, db):
         "presenting_complaint": "Acute onset dyspnea and wheeze unrelieved by salbutamol MDI",
         "admitted_by": doctor_user.id,
     }
-    adm_resp = client.post("/admissions/", json=adm_payload)
+    adm_resp = client.post("/admissions/", headers=doc_headers, json=adm_payload)
     assert adm_resp.status_code == 201
     admission_data = adm_resp.json()
     admission_id = admission_data["id"]
@@ -166,7 +174,7 @@ def test_end_to_end_patient_journey_via_http_api(client, db):
     assert admission_data["admission_number"].startswith("ADM-")
 
     # Confirm bed is now OCCUPIED
-    bed_check = client.get(f"/wards/beds/{bed_id}")
+    bed_check = client.get(f"/wards/beds/{bed_id}", headers=doc_headers)
     assert bed_check.status_code == 200
     assert bed_check.json()["status"] == "OCCUPIED"
 
@@ -183,11 +191,11 @@ def test_end_to_end_patient_journey_via_http_api(client, db):
         "measurement_status": "COMPLETE",
         "notes": "Patient in moderate respiratory distress with audible expiratory wheeze.",
     }
-    vitals_resp = client.post("/vitals/", json=vitals_payload)
+    vitals_resp = client.post("/vitals/", headers=nurse_headers, json=vitals_payload)
     assert vitals_resp.status_code == 201
 
     # Check NEWS2 score and clinical alerts via clinical API
-    alerts_resp = client.get(f"/clinical/alerts/{admission_id}")
+    alerts_resp = client.get(f"/clinical/alerts/{admission_id}", headers=doc_headers)
     assert alerts_resp.status_code == 200
     alerts_data = alerts_resp.json()
     assert alerts_data["news2_score"] >= 8  # High clinical risk
@@ -203,7 +211,7 @@ def test_end_to_end_patient_journey_via_http_api(client, db):
         "content": "Patient reviewed in EAU. Widespread polyphonic wheeze. Commencing back-to-back bronchodilator nebulizers and IV hydrocortisone.",
         "plan": "Nebulized salbutamol + ipratropium 20 minutely x 3. IV Hydrocortisone 100mg stat. Repeat vitals in 30 mins.",
     }
-    note_resp = client.post("/clinical/notes", json=note_payload)
+    note_resp = client.post("/clinical/notes", headers=doc_headers, json=note_payload)
     assert note_resp.status_code == 201
 
     # --- Step 7: Medication Order & Administration ---
@@ -217,7 +225,7 @@ def test_end_to_end_patient_journey_via_http_api(client, db):
         "prescribed_by": doctor_user.id,
         "instructions": "Slow IV bolus over 3 minutes",
     }
-    med_resp = client.post("/medications/", json=med_payload)
+    med_resp = client.post("/medications/", headers=doc_headers, json=med_payload)
     assert med_resp.status_code == 201
     med_order_id = med_resp.json()["id"]
 
@@ -227,7 +235,7 @@ def test_end_to_end_patient_journey_via_http_api(client, db):
         "status": "ADMINISTERED",
         "notes": "Administered via peripheral venous catheter without incident.",
     }
-    admin_resp = client.post("/medications/administrations", json=admin_payload)
+    admin_resp = client.post("/medications/administrations", headers=nurse_headers, json=admin_payload)
     assert admin_resp.status_code == 201
 
     # --- Step 8: Diagnostic Investigation & Lab Result ---
@@ -240,7 +248,7 @@ def test_end_to_end_patient_journey_via_http_api(client, db):
         "urgency": "STAT",
         "clinical_indication": "Assess hypoxia and ventilatory compromise in severe acute asthma",
     }
-    inv_resp = client.post("/investigations/orders", json=inv_payload)
+    inv_resp = client.post("/investigations/orders", headers=doc_headers, json=inv_payload)
     assert inv_resp.status_code == 201
     inv_order_id = inv_resp.json()["id"]
 
@@ -253,11 +261,11 @@ def test_end_to_end_patient_journey_via_http_api(client, db):
         "critical_alert": True,
         "notes": "Type 1 respiratory failure. Phoned to ward doctor immediately.",
     }
-    res_resp = client.post("/investigations/results", json=res_payload)
+    res_resp = client.post("/investigations/results", headers=lab_headers, json=res_payload)
     assert res_resp.status_code == 201
 
     # --- Step 9: Nursing Handover Summary & Unified Timeline ---
-    handover_resp = client.get(f"/clinical/handover/{admission_id}")
+    handover_resp = client.get(f"/clinical/handover/{admission_id}", headers=nurse_headers)
     assert handover_resp.status_code == 200
     handover = handover_resp.json()
     assert handover["patient_name"] == "Clara Oswald"
@@ -268,7 +276,7 @@ def test_end_to_end_patient_journey_via_http_api(client, db):
     assert handover["latest_doctor_review"] is not None
     assert "polyphonic wheeze" in handover["latest_doctor_review"]["content"]
 
-    timeline_resp = client.get(f"/clinical/timeline/{admission_id}")
+    timeline_resp = client.get(f"/clinical/timeline/{admission_id}", headers=nurse_headers)
     assert timeline_resp.status_code == 200
     timeline = timeline_resp.json()
     event_types = [e["event_type"] for e in timeline]
@@ -285,7 +293,7 @@ def test_end_to_end_patient_journey_via_http_api(client, db):
         "discontinued_by": doctor_user.id,
         "reason": "Stat dose completed; patient transitioning to oral prednisolone.",
     }
-    disc_resp = client.post(f"/medications/{med_order_id}/discontinue", json=disc_payload)
+    disc_resp = client.post(f"/medications/{med_order_id}/discontinue", headers=doc_headers, json=disc_payload)
     assert disc_resp.status_code == 200
     assert disc_resp.json()["status"] == "DISCONTINUED"
 
@@ -294,12 +302,12 @@ def test_end_to_end_patient_journey_via_http_api(client, db):
         "discharged_by": doctor_user.id,
         "discharge_summary": "Asthma exacerbation fully resolved. Wheeze cleared. PEFR 480 L/min (>80% predicted). Discharged with oral prednisolone taper and inhaled corticosteroids.",
     }
-    discharge_resp = client.post(f"/admissions/{admission_id}/discharge", json=discharge_payload)
+    discharge_resp = client.post(f"/admissions/{admission_id}/discharge", headers=doc_headers, json=discharge_payload)
     assert discharge_resp.status_code == 200
     assert discharge_resp.json()["status"] == "DISCHARGED"
 
     # Verify bed is now AVAILABLE
-    bed_after = client.get(f"/wards/beds/{bed_id}")
+    bed_after = client.get(f"/wards/beds/{bed_id}", headers=doc_headers)
     assert bed_after.status_code == 200
     assert bed_after.json()["status"] == "AVAILABLE"
 

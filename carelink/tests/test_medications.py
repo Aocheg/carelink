@@ -22,6 +22,16 @@ from app.medications.service import (
 from app.patients.models import Patient
 from app.wards.models import Bed, Ward
 from app.users.models import User
+from app.users.tokens import create_access_token
+
+
+def _auth_headers(user: User) -> dict[str, str]:
+    token = create_access_token(
+        user_id=user.id,
+        username=user.username,
+        role=user.role,
+    )
+    return {"Authorization": f"Bearer {token}"}
 
 
 def create_test_data(db):
@@ -598,6 +608,7 @@ def test_api_create_medication_order(client, db):
 
     response = client.post(
         "/medications/",
+        headers=_auth_headers(doctor),
         json={
             "admission_id": admission.id,
             "medication_name": "Amoxicillin",
@@ -639,6 +650,7 @@ def test_api_get_medication_order(client, db):
 
     response = client.get(
         f"/medications/{medication_order.id}",
+        headers=_auth_headers(doctor),
     )
 
     assert response.status_code == 200
@@ -665,6 +677,7 @@ def test_api_get_medication_orders_by_admission(
 
     response = client.get(
         f"/medications/admission/{admission.id}",
+        headers=_auth_headers(doctor),
     )
 
     assert response.status_code == 200
@@ -692,6 +705,7 @@ def test_api_create_medication_administration(
 
     response = client.post(
         "/medications/administrations",
+        headers=_auth_headers(nurse),
         json={
             "medication_order_id": medication_order.id,
             "administered_by": nurse.id,
@@ -738,6 +752,7 @@ def test_api_get_medication_administration(
 
     response = client.get(
         f"/medications/administrations/{administration.id}",
+        headers=_auth_headers(nurse),
     )
 
     assert response.status_code == 200
@@ -777,6 +792,7 @@ def test_api_get_medication_administrations_by_order(
     response = client.get(
         f"/medications/order/"
         f"{medication_order.id}/administrations",
+        headers=_auth_headers(nurse),
     )
 
     assert response.status_code == 200
@@ -792,9 +808,12 @@ def test_api_get_medication_administrations_by_order(
 
 def test_api_get_nonexistent_medication_order(
     client,
+    db,
 ):
+    _, doctor, _ = create_test_data(db)
     response = client.get(
         "/medications/999999",
+        headers=_auth_headers(doctor),
     )
 
     assert response.status_code == 404
@@ -805,9 +824,12 @@ def test_api_get_nonexistent_medication_order(
 
 def test_api_get_nonexistent_medication_administration(
     client,
+    db,
 ):
+    _, _, nurse = create_test_data(db)
     response = client.get(
         "/medications/administrations/999999",
+        headers=_auth_headers(nurse),
     )
 
     assert response.status_code == 404
@@ -818,9 +840,12 @@ def test_api_get_nonexistent_medication_administration(
 
 def test_api_rejects_invalid_medication_order(
     client,
+    db,
 ):
+    _, doctor, _ = create_test_data(db)
     response = client.post(
         "/medications/",
+        headers=_auth_headers(doctor),
         json={
             "admission_id": 999999,
             "medication_name": "Amoxicillin",
@@ -843,9 +868,12 @@ def test_api_rejects_invalid_medication_order(
 
 def test_api_rejects_medication_administration_without_reason(
     client,
+    db,
 ):
+    _, _, nurse = create_test_data(db)
     response = client.post(
         "/medications/administrations",
+        headers=_auth_headers(nurse),
         json={
             "medication_order_id": 1,
             "administered_by": 1,
@@ -969,6 +997,7 @@ def test_api_rejects_discontinued_new_medication_order(
 
     response = client.post(
         "/medications/",
+        headers=_auth_headers(doctor),
         json={
             "admission_id": admission.id,
             "medication_name": "Amoxicillin",
@@ -1005,6 +1034,7 @@ def test_api_rejects_administration_for_discontinued_order(
 
     response = client.post(
         "/medications/administrations",
+        headers=_auth_headers(nurse),
         json={
             "medication_order_id": medication_order.id,
             "administered_by": nurse.id,

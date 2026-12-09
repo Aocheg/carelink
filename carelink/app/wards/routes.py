@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.database.connection import SessionLocal
+from app.database.connection import get_db
 from app.facilities.service import get_facility_by_id
+from app.users.dependencies import require_permission
+from app.users.models import User
 from app.wards.schemas import (
     WardCreate,
     WardResponse,
@@ -26,15 +28,6 @@ router = APIRouter(
 )
 
 
-def get_db():
-    db = SessionLocal()
-
-    try:
-        yield db
-    finally:
-        db.close()
-
-
 @router.post(
     "/",
     response_model=WardResponse,
@@ -42,7 +35,8 @@ def get_db():
 )
 def create_ward_endpoint(
     ward: WardCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("wards:create")),
 ):
     facility = get_facility_by_id(
         db,
@@ -63,7 +57,8 @@ def create_ward_endpoint(
     response_model=list[WardResponse]
 )
 def get_wards_endpoint(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("wards:read")),
 ):
     return get_wards(db)
 
@@ -74,7 +69,8 @@ def get_wards_endpoint(
 )
 def get_ward_endpoint(
     ward_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("wards:read")),
 ):
     ward = get_ward_by_id(db, ward_id)
 
@@ -94,7 +90,8 @@ def get_ward_endpoint(
 )
 def create_bed_endpoint(
     bed: BedCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("wards:create")),
 ):
     ward = get_ward_by_id(
         db,
@@ -115,7 +112,8 @@ def create_bed_endpoint(
     response_model=list[BedResponse]
 )
 def get_beds_endpoint(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("wards:read")),
 ):
     return get_beds(db)
 
@@ -126,7 +124,8 @@ def get_beds_endpoint(
 )
 def get_ward_beds_endpoint(
     ward_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("wards:read")),
 ):
     ward = get_ward_by_id(db, ward_id)
 
@@ -146,6 +145,7 @@ def get_ward_beds_endpoint(
 def get_bed_endpoint(
     bed_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("wards:read")),
 ):
     bed = get_bed_by_id(db, bed_id)
     if bed is None:
