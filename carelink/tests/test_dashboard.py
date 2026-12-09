@@ -10,6 +10,8 @@ def test_root_dashboard_endpoint_returns_html(client: TestClient):
     assert "text/html" in response.headers.get("content-type", "")
     assert "CARELINK" in response.text
     assert "NEWS2" in response.text
+    assert "AI Draft SBAR" in response.text
+    assert "AI Longitudinal Chart" in response.text
 
 
 def test_health_check_endpoint(client: TestClient):

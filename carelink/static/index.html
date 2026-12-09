@@ -373,6 +373,24 @@
       </div>
 
       <!-- Vital Trends Chart -->
+      <div class="bg-white p-4 sm:p-5 rounded-xl border border-indigo-200/80 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center">
+            <i data-lucide="sparkles" class="w-4 h-4 mr-2 text-indigo-600"></i>
+            AI Longitudinal Chart Q&amp;A
+          </h3>
+          <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">PII-Redacted Advisory</span>
+        </div>
+        <form onsubmit="askAIChartQuestion(event)" class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="ai-qa-input" required minlength="3" maxlength="500" placeholder="Ask about latest vitals, active medications, allergies, or pending labs..." class="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:ring-indigo-500 focus:border-indigo-500" />
+          <button type="submit" id="btn-ai-qa" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-lg shadow-xs transition flex items-center justify-center shrink-0">
+            <i data-lucide="send" class="w-3.5 h-3.5 mr-1.5"></i>
+            <span>Ask Chart</span>
+          </button>
+        </form>
+        <div id="ai-qa-result-container" class="hidden"></div>
+      </div>
+
       <div class="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-xs">
         <div class="flex items-center justify-between mb-4">
           <div>
@@ -456,10 +474,20 @@
             <option value="">Select an active admission...</option>
           </select>
         </div>
-        <button onclick="window.print()" class="w-full sm:w-auto px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg border border-slate-300 transition flex items-center justify-center">
-          <i data-lucide="printer" class="w-4 h-4 mr-2"></i>
-          <span>Print SBAR Summary</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <button onclick="generateAIHandoverDraft()" id="btn-ai-handover" class="flex-1 sm:flex-initial px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-xs transition flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-4 h-4 mr-2"></i>
+            <span>AI Draft SBAR</span>
+          </button>
+          <button onclick="window.print()" class="flex-1 sm:flex-initial px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-lg border border-slate-300 transition flex items-center justify-center">
+            <i data-lucide="printer" class="w-4 h-4 mr-2"></i>
+            <span>Print SBAR Summary</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="ai-handover-draft-container" class="hidden">
+        <!-- Rendered dynamically by AI Handover Draft -->
       </div>
 
       <div id="handover-content-container">
@@ -508,6 +536,24 @@
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
         </div>
+      </div>
+
+      <div class="bg-white p-4 sm:p-5 rounded-xl border border-indigo-200/80 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center">
+            <i data-lucide="sparkles" class="w-4 h-4 mr-2 text-indigo-600"></i>
+            AI Longitudinal Chart Q&amp;A
+          </h3>
+          <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">PII-Redacted Advisory</span>
+        </div>
+        <form onsubmit="askAIChartQuestion(event)" class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="ai-qa-input" required minlength="3" maxlength="500" placeholder="Ask about latest vitals, active medications, allergies, or pending labs..." class="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:ring-indigo-500 focus:border-indigo-500" />
+          <button type="submit" id="btn-ai-qa" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-lg shadow-xs transition flex items-center justify-center shrink-0">
+            <i data-lucide="send" class="w-3.5 h-3.5 mr-1.5"></i>
+            <span>Ask Chart</span>
+          </button>
+        </form>
+        <div id="ai-qa-result-container" class="hidden"></div>
       </div>
 
       <div class="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-xs">
@@ -779,7 +825,13 @@
         <input type="hidden" id="discharge-admission-id" />
         
         <div>
-          <label class="block text-slate-600 mb-1">Discharge Summary & Medical Plan*</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-slate-600">Discharge Summary &amp; Medical Plan*</label>
+            <button type="button" onclick="generateAIDischargeDraft()" id="btn-ai-discharge" class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
+              <i data-lucide="sparkles" class="w-3 h-3 mr-1"></i>
+              <span>AI Draft Summary</span>
+            </button>
+          </div>
           <textarea id="discharge-summary" required rows="4" placeholder="Document clinical resolution, discharge medications prescribed, follow-up instructions..." class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-medium text-slate-900"></textarea>
         </div>
 
@@ -1610,6 +1662,11 @@
     // Load Handover Summary (SBAR Format)
     async function loadHandoverSummary() {
       const admissionId = document.getElementById('handover-admission-select').value || currentAdmissionId;
+      const aiContainer = document.getElementById('ai-handover-draft-container');
+      if (aiContainer) {
+        aiContainer.classList.add('hidden');
+        aiContainer.innerHTML = '';
+      }
       if (!admissionId) return;
 
       try {
@@ -1739,6 +1796,11 @@
     // Load Clinical Chronological Timeline
     async function loadClinicalTimeline() {
       const admissionId = document.getElementById('timeline-admission-select').value || currentAdmissionId;
+      const qaContainer = document.getElementById('ai-qa-result-container');
+      if (qaContainer) {
+        qaContainer.classList.add('hidden');
+        qaContainer.innerHTML = '';
+      }
       if (!admissionId) return;
 
       try {
@@ -2160,6 +2222,151 @@
         await loadClinicalPatientData();
       } catch (err) {
         showToast(err.message, 'error');
+      }
+    }
+
+    // AI Clinical Continuity Helpers
+    async function generateAIHandoverDraft() {
+      const admissionId = document.getElementById('handover-admission-select').value || currentAdmissionId;
+      if (!admissionId) {
+        showToast('Please select an active admission first', 'warning');
+        return;
+      }
+      const btn = document.getElementById('btn-ai-handover');
+      const container = document.getElementById('ai-handover-draft-container');
+      try {
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin mr-2"></i><span>Drafting...</span>';
+        lucide.createIcons();
+
+        const res = await apiRequest(`/ai/handover-draft/${admissionId}`, { method: 'POST' });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'AI SBAR draft failed');
+        }
+        const draft = await res.json();
+        window._lastAiSbarDraft = draft.draft_text;
+
+        container.classList.remove('hidden');
+        container.innerHTML = `
+          <div class="bg-indigo-50/70 rounded-2xl border border-indigo-200 p-5 space-y-3 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-indigo-200/70 pb-3">
+              <div class="flex items-center space-x-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+                <h3 class="text-sm font-bold text-indigo-950">AI SBAR Shift Handover Draft</h3>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">${escapeHtml(draft.metadata.provider)} (${escapeHtml(draft.metadata.mode)})</span>
+              </div>
+              <button type="button" onclick="copyAIDraftText()" class="px-3 py-1 bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-lg text-xs font-semibold transition inline-flex items-center">
+                <i data-lucide="copy" class="w-3.5 h-3.5 mr-1.5"></i>Copy SBAR Text
+              </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div class="bg-white p-3 rounded-xl border border-indigo-100"><span class="font-bold text-indigo-800 block mb-1">S - Situation</span><p class="text-slate-700">${escapeHtml(draft.situation)}</p></div>
+              <div class="bg-white p-3 rounded-xl border border-indigo-100"><span class="font-bold text-indigo-800 block mb-1">B - Background</span><p class="text-slate-700">${escapeHtml(draft.background)}</p></div>
+              <div class="bg-white p-3 rounded-xl border border-indigo-100"><span class="font-bold text-indigo-800 block mb-1">A - Assessment</span><p class="text-slate-700">${escapeHtml(draft.assessment)}</p></div>
+              <div class="bg-white p-3 rounded-xl border border-indigo-100"><span class="font-bold text-indigo-800 block mb-1">R - Recommendation</span><p class="text-slate-700">${escapeHtml(draft.recommendation)}</p></div>
+            </div>
+            <p class="text-[11px] text-indigo-800/80 italic">${escapeHtml(draft.metadata.disclaimer)}</p>
+          </div>
+        `;
+        lucide.createIcons();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="sparkles" class="w-4 h-4 mr-2"></i><span>AI Draft SBAR</span>';
+        lucide.createIcons();
+      }
+    }
+
+    function copyAIDraftText() {
+      if (!window._lastAiSbarDraft) return;
+      navigator.clipboard?.writeText(window._lastAiSbarDraft)
+        .then(() => showToast('SBAR draft copied to clipboard', 'success'))
+        .catch(() => showToast('Copy unavailable in this browser context', 'warning'));
+    }
+
+    async function askAIChartQuestion(e) {
+      e.preventDefault();
+      const admissionId = document.getElementById('timeline-admission-select').value || currentAdmissionId;
+      const input = document.getElementById('ai-qa-input');
+      const btn = document.getElementById('btn-ai-qa');
+      const container = document.getElementById('ai-qa-result-container');
+      const question = input.value.trim();
+      if (!admissionId) {
+        showToast('Please select an active admission first', 'warning');
+        return;
+      }
+      if (!question) return;
+
+      try {
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin mr-1.5"></i><span>Analyzing...</span>';
+        lucide.createIcons();
+
+        const res = await apiRequest(`/ai/chart-qa/${admissionId}`, {
+          method: 'POST',
+          body: JSON.stringify({ question })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Chart Q&A request failed');
+        }
+        const qa = await res.json();
+        container.classList.remove('hidden');
+        container.innerHTML = `
+          <div class="mt-2 p-4 bg-indigo-50/70 rounded-xl border border-indigo-200 space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-indigo-950">Chart Synthesis</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800">${escapeHtml(qa.metadata.provider)} (${escapeHtml(qa.metadata.mode)})</span>
+            </div>
+            <p class="text-slate-800 leading-relaxed font-medium">${escapeHtml(qa.answer)}</p>
+            ${qa.citations && qa.citations.length ? `
+              <div class="pt-2 border-t border-indigo-200/70 flex flex-wrap gap-1.5">
+                ${qa.citations.map(c => `<span class="px-2 py-0.5 rounded bg-white border border-indigo-200 text-[10px] text-indigo-900 font-semibold">${escapeHtml(c.title)} (${new Date(c.timestamp).toLocaleString()})</span>`).join('')}
+              </div>
+            ` : ''}
+            <p class="text-[10px] text-indigo-800/80 italic">${escapeHtml(qa.metadata.disclaimer)}</p>
+          </div>
+        `;
+        lucide.createIcons();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="send" class="w-3.5 h-3.5 mr-1.5"></i><span>Ask Chart</span>';
+        lucide.createIcons();
+      }
+    }
+
+    async function generateAIDischargeDraft() {
+      const admId = document.getElementById('discharge-admission-id').value;
+      const btn = document.getElementById('btn-ai-discharge');
+      const textarea = document.getElementById('discharge-summary');
+      if (!admId) return;
+
+      try {
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-3 h-3 animate-spin mr-1"></i><span>Drafting...</span>';
+        lucide.createIcons();
+
+        const res = await apiRequest(`/ai/discharge-draft/${admId}`, { method: 'POST' });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Unable to generate AI discharge draft');
+        }
+        const draft = await res.json();
+        const medsText = (draft.medication_reconciliation && draft.medication_reconciliation.length)
+          ? `\nMedications: ${draft.medication_reconciliation.join('; ')}`
+          : '';
+        textarea.value = `${draft.draft_summary}${medsText}\nFollow-up: ${draft.follow_up_instructions}`;
+        showToast('AI discharge draft populated — please review and edit before authorizing discharge.', 'info');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="sparkles" class="w-3 h-3 mr-1"></i><span>AI Draft Summary</span>';
+        lucide.createIcons();
       }
     }
 
