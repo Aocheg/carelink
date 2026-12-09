@@ -154,20 +154,14 @@
           <p class="text-xs text-teal-200/90 mt-1">Staff Access &bull; National Teaching Hospital</p>
         </div>
 
-        <!-- Auth Mode Tabs -->
-        <div class="flex border-b border-slate-200 bg-slate-50">
-          <button id="tab-auth-login" onclick="toggleAuthGatewayTab('login')" class="flex-1 py-3 text-xs font-bold text-center border-b-2 border-teal-600 text-teal-700 bg-white flex items-center justify-center space-x-2 transition">
-            <i data-lucide="log-in" class="w-4 h-4"></i>
-            <span>Staff Sign In</span>
-          </button>
-          <button id="tab-auth-register" onclick="toggleAuthGatewayTab('register')" class="flex-1 py-3 text-xs font-semibold text-center border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center space-x-2 transition">
-            <i data-lucide="user-plus" class="w-4 h-4"></i>
-            <span>Create Account</span>
-          </button>
+        <!-- Portal Header -->
+        <div class="border-b border-slate-200 bg-slate-50 px-5 py-3 flex items-center justify-center space-x-2 text-xs font-bold text-teal-700">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Staff Sign In</span>
         </div>
 
         <div class="p-5 sm:p-8">
-          <!-- PANE 1: SIGN IN -->
+          <!-- SIGN IN -->
           <div id="pane-gateway-login" class="space-y-4">
             <form id="form-gateway-login" onsubmit="handleGatewayLogin(event)" class="space-y-4">
               <div>
@@ -195,65 +189,9 @@
                 <span>Sign In</span>
               </button>
 
-              <div class="pt-2 text-center">
-                <p class="text-xs text-slate-500">
-                  New clinical staff member?
-                  <button type="button" onclick="toggleAuthGatewayTab('register')" class="font-bold text-teal-700 hover:text-teal-800 hover:underline ml-1">
-                    Create an account
-                  </button>
-                </p>
-              </div>
-            </form>
-          </div>
-
-          <!-- PANE 2: REGISTER CADRE ACCOUNT -->
-          <div id="pane-gateway-register" class="hidden space-y-4">
-            <form id="form-gateway-register" onsubmit="handleGatewayRegister(event)" class="space-y-3.5">
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Full Name & Professional Title</label>
-                <input type="text" id="reg-fullname" required placeholder="e.g. Dr. Jane Doe or Nurse John Smith" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 font-medium text-slate-900 text-sm focus:ring-teal-500 focus:border-teal-500 transition">
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Staff Username / User ID</label>
-                <input type="text" id="reg-username" required placeholder="Choose a username (e.g. jane.doe)" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 font-medium text-slate-900 text-sm focus:ring-teal-500 focus:border-teal-500 transition">
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Clinical Cadre / Professional Role</label>
-                <select id="reg-role" required class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 font-medium text-slate-900 text-sm focus:ring-teal-500 focus:border-teal-500 transition">
-                  <option value="DOCTOR">👨‍⚕️ Medical Doctor (Physician / Surgeon)</option>
-                  <option value="NURSE">👩‍⚕️ Registered Nurse (Inpatient Bedside & Vitals)</option>
-                  <option value="PHARMACIST">💊 Clinical Pharmacist (Medication & Dispensing)</option>
-                  <option value="LAB_TECH">🔬 Medical Laboratory Scientist (Diagnostics)</option>
-                  <option value="ADMIN">🛡️ Hospital Administrator (Governance & Audit)</option>
-                </select>
-                <p class="text-[10px] text-slate-400 mt-1 font-normal">Workspace permissions and tabs are scoped to your selected cadre.</p>
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
-                <input type="password" id="reg-password" required minlength="8" placeholder="At least 8 characters" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 font-medium text-slate-900 text-sm focus:ring-teal-500 focus:border-teal-500 transition">
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Confirm Password</label>
-                <input type="password" id="reg-confirm-password" required minlength="8" placeholder="Re-enter password" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 font-medium text-slate-900 text-sm focus:ring-teal-500 focus:border-teal-500 transition">
-              </div>
-
-              <button type="submit" id="btn-gateway-register-submit" class="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm rounded-lg shadow-sm hover:shadow-md transition flex items-center justify-center space-x-2">
-                <i data-lucide="user-check" class="w-4 h-4"></i>
-                <span>Create Account & Enter Workspace</span>
-              </button>
-
-              <div class="pt-2 text-center">
-                <p class="text-xs text-slate-500">
-                  Already have an account?
-                  <button type="button" onclick="toggleAuthGatewayTab('login')" class="font-bold text-teal-700 hover:text-teal-800 hover:underline ml-1">
-                    Sign In
-                  </button>
-                </p>
-              </div>
+              <p class="pt-2 text-center text-[11px] text-slate-500">
+                Role-based staff accounts are provisioned by a Hospital Administrator.
+              </p>
             </form>
           </div>
         </div>
@@ -466,7 +404,7 @@
                 <th class="px-4 py-3">Resp. Rate</th>
                 <th class="px-4 py-3">SpO2 (%)</th>
                 <th class="px-4 py-3">Temp (°C)</th>
-                <th class="px-4 py-3">Oxygen Mode</th>
+                <th class="px-4 py-3">Status</th>
                 <th class="px-4 py-3">NEWS2</th>
                 <th class="px-4 py-3">Clinical Notes</th>
               </tr>
@@ -630,7 +568,7 @@
                 <th class="px-4 py-3">Blood / Genotype</th>
                 <th class="px-4 py-3">Allergy Status</th>
                 <th class="px-4 py-3">Phone</th>
-                <th class="px-4 py-3">Registered Date</th>
+                <th class="px-4 py-3">Address</th>
               </tr>
             </thead>
             <tbody id="patients-table-body" class="divide-y divide-slate-100 font-medium">
@@ -738,19 +676,16 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-slate-600 mb-1">Oxygen Delivery*</label>
-            <select id="v-oxygen" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-semibold text-slate-900">
-              <option value="false">Room Air (Scale 1)</option>
-              <option value="true">Supplemental Oxygen (Venturi/Nasal)</option>
-            </select>
-          </div>
-          <div>
             <label class="block text-slate-600 mb-1">Measurement Status*</label>
             <select id="v-status" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-semibold text-slate-900">
               <option value="COMPLETE">Complete</option>
               <option value="PARTIAL">Partial</option>
-              <option value="REFUSED">Patient Refused</option>
+              <option value="NOT_MEASURED">Not Measured</option>
             </select>
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-1">Reason (if Partial / Not Measured)</label>
+            <input type="text" id="v-not-measured-reason" placeholder="Optional unless Partial/Not Measured" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-medium text-slate-900" />
           </div>
         </div>
 
@@ -913,6 +848,93 @@
     let cachedPatients = [];
     let cachedWards = [];
     let cachedAdmissions = [];
+    let cachedBeds = [];
+
+    function escapeHtml(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getPatientById(patientId) {
+      return cachedPatients.find(p => p.id === patientId) || null;
+    }
+
+    function getBedById(bedId) {
+      return cachedBeds.find(b => b.id === bedId) || null;
+    }
+
+    function computeNews2ScoreClient(v) {
+      let score = 0;
+      const rr = v.respiratory_rate;
+      if (rr !== null && rr !== undefined) {
+        if (rr <= 8 || rr >= 25) score += 3;
+        else if (rr >= 21 && rr <= 24) score += 2;
+        else if (rr >= 9 && rr <= 11) score += 1;
+      }
+      const spo2 = v.spo2;
+      if (spo2 !== null && spo2 !== undefined) {
+        if (spo2 <= 91) score += 3;
+        else if (spo2 >= 92 && spo2 <= 93) score += 2;
+        else if (spo2 >= 94 && spo2 <= 95) score += 1;
+      }
+      const sbp = v.systolic_bp;
+      if (sbp !== null && sbp !== undefined) {
+        if (sbp <= 90 || sbp >= 220) score += 3;
+        else if (sbp >= 91 && sbp <= 100) score += 2;
+        else if (sbp >= 101 && sbp <= 110) score += 1;
+      }
+      const pulse = v.pulse;
+      if (pulse !== null && pulse !== undefined) {
+        if (pulse <= 40 || pulse >= 131) score += 3;
+        else if (pulse >= 111 && pulse <= 130) score += 2;
+        else if ((pulse >= 41 && pulse <= 50) || (pulse >= 91 && pulse <= 110)) score += 1;
+      }
+      const temp = v.temperature;
+      if (temp !== null && temp !== undefined) {
+        if (temp <= 35.0) score += 3;
+        else if (temp >= 39.1) score += 2;
+        else if ((temp >= 35.1 && temp <= 36.0) || (temp >= 38.1 && temp <= 39.0)) score += 1;
+      }
+      return score;
+    }
+
+    function getNews2RiskMeta(score) {
+      if (score === null || score === undefined) {
+        return {
+          risk: 'NO DATA',
+          recommendation: 'Record initial vital signs to compute NEWS2 early warning score.',
+          riskClass: 'bg-slate-50 border-slate-300 text-slate-800',
+          badgeClass: 'bg-slate-200 text-slate-700 border border-slate-300',
+        };
+      }
+      if (score >= 7) {
+        return {
+          risk: 'HIGH',
+          recommendation: 'Urgent/emergency clinical review required immediately.',
+          riskClass: 'bg-rose-50 border-rose-300 text-rose-900',
+          badgeClass: 'badge-alert-high',
+        };
+      }
+      if (score >= 5) {
+        return {
+          risk: 'MEDIUM',
+          recommendation: 'Urgent clinician review within 30 minutes and increased monitoring.',
+          riskClass: 'bg-amber-50 border-amber-300 text-amber-900',
+          badgeClass: 'badge-alert-med',
+        };
+      }
+      return {
+        risk: 'LOW',
+        recommendation: 'Continue routine ward vital-sign monitoring schedule.',
+        riskClass: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+        badgeClass: 'badge-alert-low',
+      };
+    }
 
     // Helper: Toast notifications
     function showToast(msg, type = 'success') {
@@ -980,29 +1002,6 @@
       if (tab === 'audit') loadAuditLogs();
     }
 
-    // Gateway Tab Switcher (Staff Sign In vs Create Account)
-    function toggleAuthGatewayTab(tab) {
-      const loginTab = document.getElementById('tab-auth-login');
-      const regTab = document.getElementById('tab-auth-register');
-      const loginPane = document.getElementById('pane-gateway-login');
-      const regPane = document.getElementById('pane-gateway-register');
-
-      if (tab === 'login') {
-        if (loginTab) loginTab.className = 'flex-1 py-3.5 text-xs font-bold text-center border-b-2 border-teal-600 text-teal-700 bg-white flex items-center justify-center space-x-2 transition';
-        if (regTab) regTab.className = 'flex-1 py-3.5 text-xs font-semibold text-center border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center space-x-2 transition';
-        if (loginPane) loginPane.classList.remove('hidden');
-        if (regPane) regPane.classList.add('hidden');
-        setTimeout(() => document.getElementById('gateway-username')?.focus(), 50);
-      } else {
-        if (regTab) regTab.className = 'flex-1 py-3.5 text-xs font-bold text-center border-b-2 border-teal-600 text-teal-700 bg-white flex items-center justify-center space-x-2 transition';
-        if (loginTab) loginTab.className = 'flex-1 py-3.5 text-xs font-semibold text-center border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center space-x-2 transition';
-        if (regPane) regPane.classList.remove('hidden');
-        if (loginPane) loginPane.classList.add('hidden');
-        setTimeout(() => document.getElementById('reg-fullname')?.focus(), 50);
-      }
-      lucide.createIcons();
-    }
-
     // Authenticated API Fetch
     async function apiRequest(endpoint, options = {}) {
       const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
@@ -1054,83 +1053,13 @@
         document.getElementById('form-gateway-login').reset();
         showToast(`Access granted! Signed in as ${authUser.full_name} (${authUser.role})`, 'success');
 
-        await initWards();
         await loadPatientsDirectory();
+        await initWards();
       } catch (err) {
         showToast(err.message, 'error');
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<i data-lucide="log-in" class="w-4 h-4 mr-2"></i><span>Sign In</span>';
-        lucide.createIcons();
-      }
-    }
-
-    // Register Account Handler
-    async function handleGatewayRegister(e) {
-      if (e) e.preventDefault();
-      const full_name = document.getElementById('reg-fullname').value.trim();
-      const username = document.getElementById('reg-username').value.trim();
-      const role = document.getElementById('reg-role').value;
-      const password = document.getElementById('reg-password').value;
-      const confirm = document.getElementById('reg-confirm-password').value;
-      const btn = document.getElementById('btn-gateway-register-submit');
-
-      if (!full_name || !username || !password) {
-        showToast('Please fill in all required fields', 'warning');
-        return;
-      }
-
-      if (password !== confirm) {
-        showToast('Passwords do not match', 'error');
-        return;
-      }
-
-      if (password.length < 8) {
-        showToast('Password must be at least 8 characters', 'warning');
-        return;
-      }
-
-      try {
-        btn.disabled = true;
-        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin mr-2"></i><span>Registering account...</span>';
-        lucide.createIcons();
-
-        // 1. Create User
-        const regRes = await fetch(`${API_BASE}/users/`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, full_name, role, password })
-        });
-
-        if (!regRes.ok) {
-          const errData = await regRes.json().catch(() => ({}));
-          throw new Error(errData.detail || 'Cadre registration failed');
-        }
-
-        // 2. Log in automatically
-        const loginRes = await fetch(`${API_BASE}/users/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password })
-        });
-
-        if (!loginRes.ok) throw new Error('Account created! Please sign in with your credentials.');
-
-        const loginData = await loginRes.json();
-        authToken = loginData.access_token;
-        localStorage.setItem('carelink_token', authToken);
-
-        await fetchCurrentUser();
-        document.getElementById('form-gateway-register').reset();
-        showToast(`Account created! Welcome, ${authUser.full_name} (${authUser.role})`, 'success');
-
-        await initWards();
-        await loadPatientsDirectory();
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i data-lucide="user-check" class="w-4 h-4 mr-2"></i><span>Create Account & Enter Workspace</span>';
         lucide.createIcons();
       }
     }
@@ -1352,13 +1281,16 @@
       currentWardId = wardId;
       
       try {
-        const [bedsRes, admissionsRes] = await Promise.all([
+        const [bedsRes, allBedsRes, admissionsRes] = await Promise.all([
           apiRequest(`/wards/${wardId}/beds`),
+          apiRequest('/wards/beds/all'),
           apiRequest('/admissions/')
         ]);
 
-        const beds = await bedsRes.json();
-        cachedAdmissions = await admissionsRes.json();
+        const beds = bedsRes.ok ? await bedsRes.json() : [];
+        if (allBedsRes.ok) cachedBeds = await allBedsRes.json();
+        else cachedBeds = beds;
+        cachedAdmissions = admissionsRes.ok ? await admissionsRes.json() : [];
 
         // Stats calculation
         const total = beds.length;
@@ -1400,9 +1332,9 @@
 
                 ${isOccupied && activeAdm ? `
                   <div class="py-3 space-y-1.5 text-xs">
-                    <div class="font-bold text-slate-900 text-sm">${activeAdm.patient ? activeAdm.patient.full_name : 'Patient #' + activeAdm.patient_id}</div>
-                    <div class="text-slate-500 font-mono text-[11px]">${activeAdm.admission_number}</div>
-                    <div class="text-slate-600 line-clamp-2 italic text-[11px]">"${activeAdm.presenting_complaint}"</div>
+                    <div class="font-bold text-slate-900 text-sm">${escapeHtml(getPatientById(activeAdm.patient_id)?.full_name || ('Patient #' + activeAdm.patient_id))}</div>
+                    <div class="text-slate-500 font-mono text-[11px]">${escapeHtml(activeAdm.admission_number)}</div>
+                    <div class="text-slate-600 line-clamp-2 italic text-[11px]">"${escapeHtml(activeAdm.presenting_complaint || activeAdm.reason_for_admission)}"</div>
                   </div>
                 ` : `
                   <div class="py-6 text-center text-xs text-slate-400 font-medium">
@@ -1442,9 +1374,10 @@
     }
 
     function updateAdmissionSelects(activeAdmissions) {
-      const options = activeAdmissions.map(a => 
-        `<option value="${a.id}">${a.admission_number} - ${a.patient ? a.patient.full_name : 'Patient #' + a.patient_id}</option>`
-      ).join('');
+      const options = activeAdmissions.map(a => {
+        const p = getPatientById(a.patient_id);
+        return `<option value="${a.id}">${escapeHtml(a.admission_number)} - ${escapeHtml(p ? p.full_name : ('Patient #' + a.patient_id))}</option>`;
+      }).join('');
 
       ['clinical-admission-select', 'handover-admission-select', 'timeline-admission-select'].forEach(id => {
         const el = document.getElementById(id);
@@ -1485,7 +1418,7 @@
         renderSafetyAlertBanner(alerts);
 
         // Render Patient Demographics Card
-        renderPatientCard(adm);
+        await renderPatientCard(adm);
 
         // Render Vitals Chart
         renderVitalsChart(vitals);
@@ -1507,64 +1440,86 @@
       }
 
       const score = alerts.news2_score;
-      const riskClass = score >= 7 ? 'bg-rose-50 border-rose-300 text-rose-900' : score >= 5 ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-emerald-50 border-emerald-300 text-emerald-900';
-      const badgeClass = score >= 7 ? 'badge-alert-high' : score >= 5 ? 'badge-alert-med' : 'badge-alert-low';
+      const meta = getNews2RiskMeta(score);
+      const displayScore = (score === null || score === undefined) ? '--' : score;
 
       container.innerHTML = `
-        <div class="rounded-xl border p-4 ${riskClass} shadow-xs">
+        <div class="rounded-xl border p-4 ${meta.riskClass} shadow-xs">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center space-x-3">
-              <div class="h-10 w-10 rounded-xl flex items-center justify-center font-black text-lg ${badgeClass}">
-                ${score}
+              <div class="h-10 w-10 rounded-xl flex items-center justify-center font-black text-lg ${meta.badgeClass}">
+                ${displayScore}
               </div>
               <div>
                 <h4 class="font-bold text-sm tracking-tight flex items-center">
-                  National Early Warning Score (NEWS2): ${score} &bull; ${alerts.clinical_risk} RISK
+                  National Early Warning Score (NEWS2): ${displayScore} &bull; ${meta.risk} RISK
                 </h4>
-                <p class="text-xs opacity-90">${alerts.recommendation}</p>
+                <p class="text-xs opacity-90">${meta.recommendation}</p>
               </div>
             </div>
             ${alerts.vital_alerts && alerts.vital_alerts.length > 0 ? `
               <div class="flex flex-wrap gap-1.5">
                 ${alerts.vital_alerts.map(a => `
                   <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${a.severity === 'CRITICAL' ? 'bg-rose-600 text-white' : 'bg-amber-600 text-white'}">
-                    <i data-lucide="alert-circle" class="w-3 h-3 mr-1"></i> ${a.parameter}: ${a.message}
+                    <i data-lucide="alert-circle" class="w-3 h-3 mr-1"></i> ${escapeHtml(a.parameter)}: ${escapeHtml(a.message)}
                   </span>
                 `).join('')}
               </div>
             ` : `
               <span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-emerald-100 text-emerald-800">
-                <i data-lucide="check" class="w-3.5 h-3.5 mr-1"></i> Vitals Within Safe Range
+                <i data-lucide="check" class="w-3.5 h-3.5 mr-1"></i> ${score === null || score === undefined ? 'Awaiting First Vitals' : 'Vitals Within Safe Range'}
               </span>
             `}
           </div>
+          ${alerts.critical_lab_alerts && alerts.critical_lab_alerts.length > 0 ? `
+            <div class="mt-3 pt-3 border-t border-rose-200/60 flex flex-wrap gap-1.5">
+              ${alerts.critical_lab_alerts.map(lab => `
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-rose-700 text-white">
+                  <i data-lucide="flask-conical" class="w-3 h-3 mr-1"></i> CRITICAL LAB: ${escapeHtml(lab.test_name)} = ${escapeHtml(lab.result_value)}
+                </span>
+              `).join('')}
+            </div>
+          ` : ''}
         </div>
       `;
     }
 
-    function renderPatientCard(adm) {
+    async function renderPatientCard(adm) {
       const container = document.getElementById('patient-card-container');
-      if (!adm || !adm.patient) return;
-      const p = adm.patient;
+      if (!adm) {
+        container.innerHTML = '';
+        return;
+      }
+      let p = getPatientById(adm.patient_id);
+      if (!p && adm.patient_id) {
+        const res = await apiRequest(`/patients/${adm.patient_id}`);
+        if (res.ok) p = await res.json();
+      }
+      if (!p) {
+        container.innerHTML = '';
+        return;
+      }
+      const bed = getBedById(adm.bed_id);
+      const allergyPresent = p.allergy_status && !['NO_KNOWN_ALLERGIES', 'No known allergy', 'None', 'NONE'].includes(p.allergy_status);
 
       container.innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-lg sm:text-xl font-black text-slate-900">${p.full_name}</h2>
-                <span class="text-xs font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${p.patient_number}</span>
-                <span class="text-xs font-mono font-semibold bg-teal-50 text-teal-700 px-2 py-0.5 rounded">${adm.admission_number}</span>
+                <h2 class="text-lg sm:text-xl font-black text-slate-900">${escapeHtml(p.full_name)}</h2>
+                <span class="text-xs font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">${escapeHtml(p.patient_number)}</span>
+                <span class="text-xs font-mono font-semibold bg-teal-50 text-teal-700 px-2 py-0.5 rounded">${escapeHtml(adm.admission_number)}</span>
               </div>
-              <p class="text-xs text-slate-500 mt-1">Presenting Complaint: <span class="font-semibold text-slate-800">${adm.presenting_complaint}</span></p>
+              <p class="text-xs text-slate-500 mt-1">Presenting Complaint: <span class="font-semibold text-slate-800">${escapeHtml(adm.presenting_complaint || adm.reason_for_admission)}</span></p>
             </div>
             
             <!-- Allergy Alert -->
             <div>
-              ${p.allergy_status && p.allergy_status !== 'NO_KNOWN_ALLERGIES' && p.allergy_status !== 'None' ? `
+              ${allergyPresent ? `
                 <div class="inline-flex items-center px-3 py-1.5 rounded-lg bg-rose-100 border border-rose-300 text-rose-800 text-xs font-bold shadow-xs">
                   <i data-lucide="alert-octagon" class="w-4 h-4 mr-1.5 text-rose-600"></i>
-                  ALLERGIES: ${p.allergy_details || p.allergy_status}
+                  ALLERGIES: ${escapeHtml(p.allergy_details || p.allergy_status)}
                 </div>
               ` : `
                 <div class="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">
@@ -1577,12 +1532,12 @@
 
           <!-- Demographic details row -->
           <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 pt-4 text-xs">
-            <div><span class="text-slate-400 block uppercase font-medium text-[10px]">Date of Birth</span><span class="font-bold text-slate-800">${p.date_of_birth || '--'}</span></div>
-            <div><span class="text-slate-400 block uppercase font-medium text-[10px]">Sex</span><span class="font-bold text-slate-800">${p.sex || '--'}</span></div>
-            <div><span class="text-slate-400 block uppercase font-medium text-[10px]">Blood Group</span><span class="font-bold text-slate-800">${p.blood_group || '--'}</span></div>
-            <div><span class="text-slate-400 block uppercase font-medium text-[10px]">Genotype</span><span class="font-bold text-slate-800">${p.genotype || '--'}</span></div>
-            <div><span class="text-slate-400 block uppercase font-medium text-[10px]">Bed Number</span><span class="font-bold text-teal-700">${adm.bed ? adm.bed.bed_number : '--'}</span></div>
-            <div><span class="text-slate-400 block uppercase font-medium text-[10px]">Admission Date</span><span class="font-bold text-slate-800">${new Date(adm.admission_date).toLocaleDateString()}</span></div>
+            <div><span class="text-slate-400 block uppercase font-medium text-[10px]">Date of Birth</span><span class="font-bold text-slate-800">${escapeHtml(p.date_of_birth || '--')}</span></div>
+            <div><span class="text-slate-400 block uppercase font-medium text-[10px]">Sex</span><span class="font-bold text-slate-800">${escapeHtml(p.sex || '--')}</span></div>
+            <div><span class="text-slate-400 block uppercase font-medium text-[10px]">Blood Group</span><span class="font-bold text-slate-800">${escapeHtml(p.blood_group || '--')}</span></div>
+            <div><span class="text-slate-400 block uppercase font-medium text-[10px]">Genotype</span><span class="font-bold text-slate-800">${escapeHtml(p.genotype || '--')}</span></div>
+            <div><span class="text-slate-400 block uppercase font-medium text-[10px]">Bed Number</span><span class="font-bold text-teal-700">${escapeHtml(bed ? bed.bed_number : ('Bed #' + adm.bed_id))}</span></div>
+            <div><span class="text-slate-400 block uppercase font-medium text-[10px]">Admission Date</span><span class="font-bold text-slate-800">${adm.admitted_at ? new Date(adm.admitted_at).toLocaleDateString() : '--'}</span></div>
           </div>
         </div>
       `;
@@ -1633,19 +1588,23 @@
       }
 
       const sorted = [...vitals].sort((a, b) => new Date(b.recorded_at) - new Date(a.recorded_at));
-      tbody.innerHTML = sorted.map(v => `
+      tbody.innerHTML = sorted.map(v => {
+        const news2 = computeNews2ScoreClient(v);
+        const bpText = (v.systolic_bp !== null && v.systolic_bp !== undefined) ? `${v.systolic_bp}/${v.diastolic_bp}` : '--';
+        return `
         <tr class="hover:bg-slate-50/80">
           <td class="px-4 py-3 font-mono text-[11px] text-slate-500">${new Date(v.recorded_at).toLocaleString()}</td>
-          <td class="px-4 py-3 font-bold ${v.systolic_bp < 90 || v.systolic_bp >= 180 ? 'text-rose-600' : 'text-slate-800'}">${v.systolic_bp}/${v.diastolic_bp}</td>
-          <td class="px-4 py-3 font-bold ${v.pulse < 45 || v.pulse > 130 ? 'text-rose-600' : 'text-slate-800'}">${v.pulse} bpm</td>
-          <td class="px-4 py-3 font-bold ${v.respiratory_rate < 9 || v.respiratory_rate > 25 ? 'text-rose-600' : 'text-slate-800'}">${v.respiratory_rate} /min</td>
-          <td class="px-4 py-3 font-bold ${v.spo2 < 92 ? 'text-rose-600' : 'text-emerald-700'}">${v.spo2}%</td>
-          <td class="px-4 py-3 font-bold ${v.temperature < 35 || v.temperature >= 38.5 ? 'text-rose-600' : 'text-slate-800'}">${v.temperature}°C</td>
-          <td class="px-4 py-3">${v.supplemental_oxygen ? '<span class="text-amber-700 font-bold">O2 Supp</span>' : 'Room Air'}</td>
-          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded font-black text-xs ${v.news2_score >= 7 ? 'bg-rose-100 text-rose-800' : v.news2_score >= 5 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${v.news2_score}</span></td>
-          <td class="px-4 py-3 text-slate-500 italic max-w-xs truncate">${v.notes || '--'}</td>
+          <td class="px-4 py-3 font-bold ${v.systolic_bp < 90 || v.systolic_bp >= 180 ? 'text-rose-600' : 'text-slate-800'}">${bpText}</td>
+          <td class="px-4 py-3 font-bold ${v.pulse < 45 || v.pulse > 130 ? 'text-rose-600' : 'text-slate-800'}">${v.pulse ?? '--'} bpm</td>
+          <td class="px-4 py-3 font-bold ${v.respiratory_rate < 9 || v.respiratory_rate > 25 ? 'text-rose-600' : 'text-slate-800'}">${v.respiratory_rate ?? '--'} /min</td>
+          <td class="px-4 py-3 font-bold ${v.spo2 < 92 ? 'text-rose-600' : 'text-emerald-700'}">${v.spo2 ?? '--'}%</td>
+          <td class="px-4 py-3 font-bold ${v.temperature < 35 || v.temperature >= 38.5 ? 'text-rose-600' : 'text-slate-800'}">${v.temperature ?? '--'}°C</td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHtml(v.measurement_status)}</span></td>
+          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded font-black text-xs ${news2 >= 7 ? 'bg-rose-100 text-rose-800' : news2 >= 5 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${news2}</span></td>
+          <td class="px-4 py-3 text-slate-500 italic max-w-xs truncate">${escapeHtml(v.notes || v.not_measured_reason || '--')}</td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
 
     // Load Handover Summary (SBAR Format)
@@ -1657,31 +1616,35 @@
         const res = await apiRequest(`/clinical/handover/${admissionId}`);
         if (!res.ok) throw new Error('Handover retrieval failed');
         const h = await res.json();
-        
+        const riskMeta = getNews2RiskMeta(h.news2_score);
+        const displayScore = (h.news2_score === null || h.news2_score === undefined) ? '--' : h.news2_score;
+        const p = getPatientById(h.patient_id);
+        const allergyPresent = h.allergy_status && !['NO_KNOWN_ALLERGIES', 'No known allergy', 'None', 'NONE', 'UNKNOWN'].includes(h.allergy_status);
+
         const container = document.getElementById('handover-content-container');
         container.innerHTML = `
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
             
             <!-- Handover Header -->
-            <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Clinical Shift Handover (SBAR)</span>
-                <h2 class="text-2xl font-black text-slate-900">${h.patient_name} &bull; ${h.ward_name} (Bed: ${h.bed_number})</h2>
-                <p class="text-xs text-slate-500">Admission: ${h.admission_number} | Age: ${h.age} | Sex: ${h.sex} | Blood: ${h.blood_group || '--'}</p>
+                <h2 class="text-2xl font-black text-slate-900">${escapeHtml(h.patient_name)} &bull; ${escapeHtml(h.ward_name)} (Bed: ${escapeHtml(h.bed_number)})</h2>
+                <p class="text-xs text-slate-500">Admission: ${escapeHtml(h.admission_number)} | Age: ${h.age_years ?? '--'} | Sex: ${escapeHtml(h.sex)} | Blood: ${escapeHtml(p?.blood_group || '--')} | LOS: ${h.length_of_stay_days}d</p>
               </div>
-              <div class="text-right">
-                <span class="inline-block px-3 py-1 rounded-full text-xs font-black ${h.news2_score >= 7 ? 'bg-rose-100 text-rose-800' : h.news2_score >= 5 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
-                  NEWS2: ${h.news2_score} (${h.clinical_risk} Risk)
+              <div class="text-left sm:text-right">
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-black ${riskMeta.badgeClass}">
+                  NEWS2: ${displayScore} (${riskMeta.risk} Risk)
                 </span>
-                <div class="text-[11px] text-slate-400 mt-1">Generated: ${new Date(h.generated_at).toLocaleString()}</div>
+                <div class="text-[11px] text-slate-400 mt-1">Admitted: ${new Date(h.admitted_at).toLocaleString()}</div>
               </div>
             </div>
 
             <!-- Allergy Banner -->
-            ${h.allergy_status && h.allergy_status !== 'None' ? `
+            ${allergyPresent ? `
               <div class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-900 text-xs font-bold flex items-center">
                 <i data-lucide="alert-octagon" class="w-4 h-4 mr-2 text-rose-600"></i>
-                Documented Allergies: ${h.allergy_status}
+                Documented Allergies: ${escapeHtml(h.allergy_details || h.allergy_status)}
               </div>
             ` : ''}
 
@@ -1692,9 +1655,9 @@
               <div class="space-y-4">
                 <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
                   <h4 class="text-xs font-bold uppercase tracking-wider text-teal-800 mb-2 flex items-center">
-                    <i data-lucide="info" class="w-4 h-4 mr-1.5"></i> 1. Situation & Presenting Problem
+                    <i data-lucide="info" class="w-4 h-4 mr-1.5"></i> 1. Situation & Admitting Reason
                   </h4>
-                  <p class="text-xs font-semibold text-slate-800 leading-relaxed">${h.presenting_complaint}</p>
+                  <p class="text-xs font-semibold text-slate-800 leading-relaxed">${escapeHtml(h.admitting_reason)}</p>
                 </div>
 
                 <!-- Latest Doctor Review -->
@@ -1704,9 +1667,9 @@
                   </h4>
                   ${h.latest_doctor_review ? `
                     <div class="text-xs space-y-1.5">
-                      <p class="font-medium text-slate-700">${h.latest_doctor_review.content}</p>
-                      ${h.latest_doctor_review.plan ? `<p class="font-bold text-teal-900 bg-teal-50 p-2 rounded border border-teal-200">Plan: ${h.latest_doctor_review.plan}</p>` : ''}
-                      <p class="text-[10px] text-slate-400">Reviewed by Dr. on ${new Date(h.latest_doctor_review.created_at).toLocaleString()}</p>
+                      <p class="font-medium text-slate-700">${escapeHtml(h.latest_doctor_review.content)}</p>
+                      ${h.latest_doctor_review.plan ? `<p class="font-bold text-teal-900 bg-teal-50 p-2 rounded border border-teal-200">Plan: ${escapeHtml(h.latest_doctor_review.plan)}</p>` : ''}
+                      <p class="text-[10px] text-slate-400">Reviewed by Staff #${h.latest_doctor_review.author_id} on ${new Date(h.latest_doctor_review.created_at).toLocaleString()}</p>
                     </div>
                   ` : '<p class="text-xs text-slate-400 italic">No formal doctor review recorded.</p>'}
                 </div>
@@ -1724,7 +1687,7 @@
                     <ul class="divide-y divide-slate-200 text-xs">
                       ${h.active_medications.map(m => `
                         <li class="py-1.5 flex justify-between items-center">
-                          <span class="font-bold text-slate-800">${m.name} <span class="font-normal text-slate-500">(${m.dose}, ${m.route}, ${m.frequency})</span></span>
+                          <span class="font-bold text-slate-800">${escapeHtml(m.medication_name)} <span class="font-normal text-slate-500">(${escapeHtml(m.dose)}, ${escapeHtml(m.route)}, ${escapeHtml(m.frequency)})</span></span>
                           <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-teal-100 text-teal-800">ACTIVE</span>
                         </li>
                       `).join('')}
@@ -1737,13 +1700,30 @@
                   <h4 class="text-xs font-bold uppercase tracking-wider text-teal-800 mb-2 flex items-center">
                     <i data-lucide="file-check" class="w-4 h-4 mr-1.5"></i> 4. Nursing Assessment & Handover Plan
                   </h4>
-                  ${h.latest_nursing_assessment ? `
+                  ${h.latest_nursing_note ? `
                     <div class="text-xs space-y-1">
-                      <p class="font-medium text-slate-700">${h.latest_nursing_assessment.content}</p>
-                      <p class="text-[10px] text-slate-400">Logged on ${new Date(h.latest_nursing_assessment.created_at).toLocaleString()}</p>
+                      <p class="font-medium text-slate-700">${escapeHtml(h.latest_nursing_note.content)}</p>
+                      <p class="text-[10px] text-slate-400">Logged on ${new Date(h.latest_nursing_note.created_at).toLocaleString()}</p>
                     </div>
                   ` : '<p class="text-xs text-slate-400 italic">No nursing assessment logged.</p>'}
                 </div>
+
+                <!-- Pending Investigations -->
+                ${h.pending_investigations && h.pending_investigations.length > 0 ? `
+                  <div class="bg-amber-50 p-4 rounded-xl border border-amber-200">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-900 mb-2 flex items-center">
+                      <i data-lucide="flask-conical" class="w-4 h-4 mr-1.5"></i> 5. Pending Investigations (${h.pending_investigations.length})
+                    </h4>
+                    <ul class="divide-y divide-amber-200/60 text-xs">
+                      ${h.pending_investigations.map(inv => `
+                        <li class="py-1 flex justify-between items-center">
+                          <span class="font-semibold text-amber-950">${escapeHtml(inv.test_name)}</span>
+                          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200/80 text-amber-950">${escapeHtml(inv.urgency)} &bull; ${escapeHtml(inv.status)}</span>
+                        </li>
+                      `).join('')}
+                    </ul>
+                  </div>
+                ` : ''}
 
               </div>
             </div>
@@ -1774,22 +1754,21 @@
 
         container.innerHTML = events.map(ev => {
           let badgeColor = 'bg-teal-500';
-          let icon = 'activity';
-          if (ev.event_type === 'ADMISSION') { badgeColor = 'bg-blue-600'; icon = 'log-in'; }
-          if (ev.event_type === 'DISCHARGE') { badgeColor = 'bg-rose-600'; icon = 'log-out'; }
-          if (ev.event_type === 'DOCTOR_REVIEW') { badgeColor = 'bg-indigo-600'; icon = 'stethoscope'; }
-          if (ev.event_type === 'MEDICATION_ORDER') { badgeColor = 'bg-purple-600'; icon = 'pill'; }
-          if (ev.event_type === 'INVESTIGATION_ORDER') { badgeColor = 'bg-amber-600'; icon = 'test-tube'; }
+          if (ev.event_type === 'ADMISSION') badgeColor = 'bg-blue-600';
+          if (ev.event_type === 'DISCHARGE') badgeColor = 'bg-rose-600';
+          if (ev.event_type === 'DOCTOR_REVIEW') badgeColor = 'bg-indigo-600';
+          if (ev.event_type === 'MEDICATION_ORDER') badgeColor = 'bg-purple-600';
+          if (ev.event_type === 'INVESTIGATION_ORDER') badgeColor = 'bg-amber-600';
 
           return `
             <div class="relative">
               <div class="absolute -left-[31px] top-1.5 h-4 w-4 rounded-full ${badgeColor} ring-4 ring-white shadow-xs"></div>
               <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                 <div class="flex items-center justify-between text-xs mb-1">
-                  <span class="font-bold text-slate-800 uppercase tracking-wider text-[11px]">${ev.event_type.replace('_', ' ')}</span>
+                  <span class="font-bold text-slate-800 uppercase tracking-wider text-[11px]">${escapeHtml(ev.title || ev.event_type.replace('_', ' '))}</span>
                   <span class="font-mono text-slate-400 text-[10px]">${new Date(ev.timestamp).toLocaleString()}</span>
                 </div>
-                <p class="text-xs text-slate-600">${ev.summary}</p>
+                <p class="text-xs text-slate-600">${escapeHtml(ev.description)}</p>
               </div>
             </div>
           `;
@@ -1815,17 +1794,17 @@
 
         tbody.innerHTML = cachedPatients.map(p => `
           <tr class="hover:bg-slate-50/80">
-            <td class="px-4 py-3 font-mono font-bold text-teal-700">${p.patient_number}</td>
-            <td class="px-4 py-3 font-bold text-slate-900">${p.full_name}</td>
-            <td class="px-4 py-3">${p.date_of_birth || '--'} / ${p.sex || '--'}</td>
-            <td class="px-4 py-3">${p.blood_group || '--'} / ${p.genotype || '--'}</td>
+            <td class="px-4 py-3 font-mono font-bold text-teal-700">${escapeHtml(p.patient_number)}</td>
+            <td class="px-4 py-3 font-bold text-slate-900">${escapeHtml(p.full_name)}</td>
+            <td class="px-4 py-3">${escapeHtml(p.date_of_birth || '--')} / ${escapeHtml(p.sex || '--')}</td>
+            <td class="px-4 py-3">${escapeHtml(p.blood_group || '--')} / ${escapeHtml(p.genotype || '--')}</td>
             <td class="px-4 py-3">
-              <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${p.allergy_status && p.allergy_status !== 'None' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700'}">
-                ${p.allergy_details || p.allergy_status || 'None'}
+              <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${p.allergy_status && !['NO_KNOWN_ALLERGIES', 'No known allergy', 'None'].includes(p.allergy_status) ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700'}">
+                ${escapeHtml(p.allergy_details || p.allergy_status || 'None')}
               </span>
             </td>
-            <td class="px-4 py-3 text-slate-500">${p.phone_number || '--'}</td>
-            <td class="px-4 py-3 text-slate-400 font-mono text-[11px]">${new Date(p.created_at).toLocaleDateString()}</td>
+            <td class="px-4 py-3 text-slate-500">${escapeHtml(p.phone_number || '--')}</td>
+            <td class="px-4 py-3 text-slate-500 max-w-xs truncate">${escapeHtml(p.address || p.occupation || '--')}</td>
           </tr>
         `).join('');
       } catch (e) {
@@ -1874,12 +1853,12 @@
                 ${logs.map(l => `
                   <tr class="hover:bg-slate-50/80">
                     <td class="px-4 py-3 font-mono text-slate-400">#${l.id}</td>
-                    <td class="px-4 py-3 font-mono text-[11px] text-slate-500">${new Date(l.created_at).toLocaleString()}</td>
-                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded font-bold text-[10px] bg-slate-100 text-slate-800">${l.action}</span></td>
-                    <td class="px-4 py-3 font-semibold text-slate-700">${l.entity_type}</td>
+                    <td class="px-4 py-3 font-mono text-[11px] text-slate-500">${new Date(l.timestamp).toLocaleString()}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded font-bold text-[10px] bg-slate-100 text-slate-800">${escapeHtml(l.action)}</span></td>
+                    <td class="px-4 py-3 font-semibold text-slate-700">${escapeHtml(l.entity_type)}</td>
                     <td class="px-4 py-3 font-mono">${l.entity_id || '--'}</td>
                     <td class="px-4 py-3 font-mono text-teal-700">${l.user_id ? 'User #' + l.user_id : 'System'}</td>
-                    <td class="px-4 py-3 text-slate-600 truncate max-w-md">${l.details || '--'}</td>
+                    <td class="px-4 py-3 text-slate-600 truncate max-w-md">${escapeHtml(l.details || '--')}</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -1919,17 +1898,19 @@
     async function submitVitals(e) {
       e.preventDefault();
       const admId = parseInt(document.getElementById('vital-admission-id').value);
+      const status = document.getElementById('v-status').value;
+      const notMeasuredReason = document.getElementById('v-not-measured-reason')?.value.trim() || null;
       const payload = {
         admission_id: admId,
         recorded_by: authUser ? authUser.id : 1,
-        systolic_bp: parseInt(document.getElementById('v-systolic').value),
-        diastolic_bp: parseInt(document.getElementById('v-diastolic').value),
-        pulse: parseInt(document.getElementById('v-pulse').value),
-        respiratory_rate: parseInt(document.getElementById('v-resp').value),
-        temperature: parseFloat(document.getElementById('v-temp').value),
-        spo2: parseFloat(document.getElementById('v-spo2').value),
-        supplemental_oxygen: document.getElementById('v-oxygen').value === 'true',
-        measurement_status: document.getElementById('v-status').value,
+        systolic_bp: status === 'NOT_MEASURED' ? null : parseInt(document.getElementById('v-systolic').value),
+        diastolic_bp: status === 'NOT_MEASURED' ? null : parseInt(document.getElementById('v-diastolic').value),
+        pulse: status === 'NOT_MEASURED' ? null : parseInt(document.getElementById('v-pulse').value),
+        respiratory_rate: status === 'NOT_MEASURED' ? null : parseInt(document.getElementById('v-resp').value),
+        temperature: status === 'NOT_MEASURED' ? null : parseFloat(document.getElementById('v-temp').value),
+        spo2: status === 'NOT_MEASURED' ? null : parseFloat(document.getElementById('v-spo2').value),
+        measurement_status: status,
+        not_measured_reason: notMeasuredReason,
         notes: document.getElementById('v-notes').value || null
       };
 
@@ -2188,8 +2169,8 @@
       if (authToken) {
         await fetchCurrentUser();
         if (authUser) {
-          await initWards();
           await loadPatientsDirectory();
+          await initWards();
         }
       } else {
         updateAuthUI();
