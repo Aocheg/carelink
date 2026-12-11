@@ -359,6 +359,35 @@
             <i data-lucide="file-plus" class="w-4 h-4 mr-1.5 sm:mr-2"></i>
             <span>Add Clinical Note</span>
           </button>
+          <button onclick="exportFhirBundle()" id="btn-export-fhir" class="w-full sm:w-auto px-3.5 py-2 bg-cyan-700 hover:bg-cyan-800 text-white text-xs sm:text-sm font-semibold rounded-lg shadow-xs transition flex items-center justify-center">
+            <i data-lucide="file-json" class="w-4 h-4 mr-1.5 sm:mr-2"></i>
+            <span>Export FHIR R4</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Watchdog Facility Safety Monitor -->
+      <div id="watchdog-panel" class="bg-white p-4 rounded-xl border border-rose-200/80 shadow-xs space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 flex items-center">
+              <i data-lucide="siren" class="w-4 h-4 mr-2 text-rose-600"></i>
+              Clinical Safety Watchdog Alerts
+            </h3>
+            <p class="text-[11px] text-slate-500">Proactive NEWS2 deterioration, overdue STAT/URGENT lab SLAs, and shift review gaps.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="runWatchdogScan()" id="btn-watchdog-scan" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-lg transition inline-flex items-center">
+              <i data-lucide="radar" class="w-3.5 h-3.5 mr-1.5"></i>
+              <span>Run Watchdog Scan</span>
+            </button>
+            <button onclick="loadWatchdogAlerts()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg border border-slate-200 transition">
+              Refresh
+            </button>
+          </div>
+        </div>
+        <div id="watchdog-alerts-list" class="space-y-2 text-xs text-slate-500">
+          Run a scan or refresh to inspect facility safety alerts.
         </div>
       </div>
 
@@ -381,14 +410,14 @@
           </h3>
           <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">PII-Redacted Advisory</span>
         </div>
-        <form onsubmit="askAIChartQuestion(event)" class="flex flex-col sm:flex-row gap-2">
-          <input type="text" id="ai-qa-input" required minlength="3" maxlength="500" placeholder="Ask about latest vitals, active medications, allergies, or pending labs..." class="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:ring-indigo-500 focus:border-indigo-500" />
-          <button type="submit" id="btn-ai-qa" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-lg shadow-xs transition flex items-center justify-center shrink-0">
+        <form onsubmit="askAIChartQuestion(event, 'clinical')" class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="ai-qa-input-clinical" required minlength="3" maxlength="500" placeholder="Ask about latest vitals, active medications, allergies, or pending labs..." class="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:ring-indigo-500 focus:border-indigo-500" />
+          <button type="submit" id="btn-ai-qa-clinical" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-lg shadow-xs transition flex items-center justify-center shrink-0">
             <i data-lucide="send" class="w-3.5 h-3.5 mr-1.5"></i>
             <span>Ask Chart</span>
           </button>
         </form>
-        <div id="ai-qa-result-container" class="hidden"></div>
+        <div id="ai-qa-result-clinical" class="hidden"></div>
       </div>
 
       <div class="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-xs">
@@ -433,6 +462,44 @@
               </tr>
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- Medications & Diagnostic Investigations Panel -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center">
+              <i data-lucide="pill" class="w-4 h-4 mr-2 text-purple-600"></i>
+              Medication Orders &amp; Pharmacy
+            </h3>
+            <button onclick="openPrescribeModal()" id="btn-open-prescribe" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-lg transition">
+              + Prescribe
+            </button>
+          </div>
+          <div id="clinical-medications-list" class="p-4 space-y-2.5 text-xs text-slate-500">
+            Select an admission to view medication orders.
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center">
+              <i data-lucide="flask-conical" class="w-4 h-4 mr-2 text-amber-600"></i>
+              Diagnostic Investigations
+            </h3>
+            <div class="flex items-center gap-2">
+              <button onclick="loadLateInvestigations()" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold rounded-lg transition">
+                Late SLAs
+              </button>
+              <button onclick="openLabOrderModal()" id="btn-open-lab-order" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg transition">
+                + Order Lab
+              </button>
+            </div>
+          </div>
+          <div id="clinical-investigations-list" class="p-4 space-y-2.5 text-xs text-slate-500">
+            Select an admission to view diagnostic investigations.
+          </div>
         </div>
       </div>
 
@@ -546,14 +613,14 @@
           </h3>
           <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">PII-Redacted Advisory</span>
         </div>
-        <form onsubmit="askAIChartQuestion(event)" class="flex flex-col sm:flex-row gap-2">
-          <input type="text" id="ai-qa-input" required minlength="3" maxlength="500" placeholder="Ask about latest vitals, active medications, allergies, or pending labs..." class="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:ring-indigo-500 focus:border-indigo-500" />
-          <button type="submit" id="btn-ai-qa" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-lg shadow-xs transition flex items-center justify-center shrink-0">
+        <form onsubmit="askAIChartQuestion(event, 'timeline')" class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="ai-qa-input-timeline" required minlength="3" maxlength="500" placeholder="Ask about latest vitals, active medications, allergies, or pending labs..." class="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:ring-indigo-500 focus:border-indigo-500" />
+          <button type="submit" id="btn-ai-qa-timeline" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-lg shadow-xs transition flex items-center justify-center shrink-0">
             <i data-lucide="send" class="w-3.5 h-3.5 mr-1.5"></i>
             <span>Ask Chart</span>
           </button>
         </form>
-        <div id="ai-qa-result-container" class="hidden"></div>
+        <div id="ai-qa-result-timeline" class="hidden"></div>
       </div>
 
       <div class="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-xs">
@@ -615,6 +682,7 @@
                 <th class="px-4 py-3">Allergy Status</th>
                 <th class="px-4 py-3">Phone</th>
                 <th class="px-4 py-3">Address</th>
+                <th class="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody id="patients-table-body" class="divide-y divide-slate-100 font-medium">
@@ -654,18 +722,42 @@
         </div>
       </div>
 
-      <div class="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+      <div class="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 class="text-sm sm:text-base font-bold text-slate-900">System Clinical Audit Trail</h3>
           <p class="text-[11px] sm:text-xs text-slate-500">Immutable transaction logs (Protected: ADMIN role required)</p>
         </div>
-        <button onclick="loadAuditLogs()" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200 transition" title="Refresh Audit Trail">
-          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="verifyAuditChain()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg transition inline-flex items-center">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 mr-1.5"></i>
+            <span>Verify SHA-256 Chain</span>
+          </button>
+          <button onclick="loadAuditLogs()" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200 transition" title="Refresh Audit Trail">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+        </div>
       </div>
+
+      <div id="audit-verify-banner" class="hidden"></div>
 
       <div id="audit-logs-container" class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Admin Staff Lifecycle Governance -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Hospital Staff Accounts &amp; Role Governance</h3>
+            <p class="text-[11px] text-slate-500">Provision staff accounts, update clinical cadres, or deactivate access.</p>
+          </div>
+          <button onclick="openCreateUserModal()" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-lg transition">
+            + Add Staff
+          </button>
+        </div>
+        <div id="admin-users-container" class="p-4 text-xs text-slate-500">
+          Loading staff accounts...
+        </div>
       </div>
     </section>
 
@@ -718,6 +810,23 @@
             <label class="block text-slate-600 mb-1">Oxygen Saturation (SpO2 %)*</label>
             <input type="number" step="0.1" id="v-spo2" required min="50" max="100" placeholder="98" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-semibold text-slate-900" />
           </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 items-center">
+          <div>
+            <label class="block text-slate-600 mb-1">Consciousness (ACVPU)</label>
+            <select id="v-acvpu" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-semibold text-slate-900">
+              <option value="A">A - Alert (0 pts)</option>
+              <option value="C">C - New Confusion (+3 pts)</option>
+              <option value="V">V - Voice (+3 pts)</option>
+              <option value="P">P - Pain (+3 pts)</option>
+              <option value="U">U - Unresponsive (+3 pts)</option>
+            </select>
+          </div>
+          <label class="flex items-center space-x-2 pt-4 cursor-pointer">
+            <input type="checkbox" id="v-oxygen" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+            <span class="text-slate-700 font-semibold">On Supplemental O2 (+2 NEWS2)</span>
+          </label>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -887,6 +996,173 @@
     </div>
   </div>
 
+  <!-- MODAL: BED / WARD TRANSFER -->
+  <div id="modal-transfer" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Transfer Patient Bed / Ward</h3>
+        <button onclick="closeModal('modal-transfer')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-transfer" onsubmit="submitTransfer(event)" class="space-y-4 text-xs font-medium text-slate-700">
+        <input type="hidden" id="transfer-admission-id" />
+        <div>
+          <label class="block text-slate-600 mb-1">Target Available Bed*</label>
+          <select id="transfer-bed-select" required class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-semibold text-slate-900"></select>
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">Transfer Reason</label>
+          <input type="text" id="transfer-reason" placeholder="e.g., Step-down to General Medical Ward" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" />
+        </div>
+        <div class="flex items-center justify-end space-x-3 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-transfer')" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold">Confirm Transfer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PRESCRIBE MEDICATION -->
+  <div id="modal-prescribe" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Prescribe Inpatient Medication</h3>
+        <button onclick="closeModal('modal-prescribe')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-prescribe" onsubmit="submitMedicationOrder(event)" class="space-y-3 text-xs font-medium text-slate-700">
+        <input type="hidden" id="prescribe-admission-id" />
+        <div>
+          <label class="block text-slate-600 mb-1">Medication Name*</label>
+          <div class="flex gap-2">
+            <input type="text" id="med-name" required placeholder="e.g., Ceftriaxone" class="flex-1 bg-slate-50 border border-slate-300 rounded-lg p-2 font-semibold text-slate-900" />
+            <button type="button" onclick="runMedSafetyCheck()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold border border-slate-200">Safety Check</button>
+          </div>
+          <div id="med-safety-preview" class="mt-1.5 hidden"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block text-slate-600 mb-1">Dose*</label><input type="text" id="med-dose" required placeholder="1 g" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" /></div>
+          <div><label class="block text-slate-600 mb-1">Route*</label><input type="text" id="med-route" required placeholder="IV" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" /></div>
+          <div><label class="block text-slate-600 mb-1">Frequency*</label><input type="text" id="med-freq" required placeholder="OD" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" /></div>
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">Instructions</label>
+          <input type="text" id="med-instructions" placeholder="Optional administration notes" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" />
+        </div>
+        <label class="flex items-center space-x-2 text-slate-700">
+          <input type="checkbox" id="med-override" class="rounded border-slate-300 text-rose-600" />
+          <span>Override allergy/duplicate safety warning (if clinically justified)</span>
+        </label>
+        <div class="flex items-center justify-end space-x-3 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-prescribe')" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-bold">Create Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ORDER LAB INVESTIGATION -->
+  <div id="modal-lab-order" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Order Diagnostic Investigation</h3>
+        <button onclick="closeModal('modal-lab-order')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-lab-order" onsubmit="submitLabOrder(event)" class="space-y-3 text-xs font-medium text-slate-700">
+        <input type="hidden" id="lab-order-admission-id" />
+        <div><label class="block text-slate-600 mb-1">Test Name*</label><input type="text" id="lab-test-name" required placeholder="e.g., Full Blood Count" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-semibold text-slate-900" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-slate-600 mb-1">Category*</label><input type="text" id="lab-category" value="HEMATOLOGY" required class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" /></div>
+          <div><label class="block text-slate-600 mb-1">Urgency*</label>
+            <select id="lab-urgency" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900 font-semibold">
+              <option value="ROUTINE">ROUTINE</option>
+              <option value="URGENT">URGENT</option>
+              <option value="STAT">STAT</option>
+            </select>
+          </div>
+        </div>
+        <div><label class="block text-slate-600 mb-1">Clinical Indication</label><input type="text" id="lab-indication" placeholder="Suspected sepsis / electrolyte check" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" /></div>
+        <div class="flex items-center justify-end space-x-3 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-lab-order')" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold">Submit Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RECORD LAB RESULT -->
+  <div id="modal-lab-result" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Record Investigation Result</h3>
+        <button onclick="closeModal('modal-lab-result')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-lab-result" onsubmit="submitLabResult(event)" class="space-y-3 text-xs font-medium text-slate-700">
+        <input type="hidden" id="lab-result-order-id" />
+        <div><label class="block text-slate-600 mb-1">Result Value*</label><input type="text" id="lab-res-value" required placeholder="e.g., WBC 14.2 x10^9/L" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-semibold text-slate-900" /></div>
+        <div><label class="block text-slate-600 mb-1">Reference Range</label><input type="text" id="lab-res-range" placeholder="e.g., 4.0 - 11.0 x10^9/L" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" /></div>
+        <div class="flex items-center space-x-4">
+          <label class="flex items-center space-x-1.5"><input type="checkbox" id="lab-res-abnormal" class="rounded" /><span>Abnormal</span></label>
+          <label class="flex items-center space-x-1.5 text-rose-700 font-bold"><input type="checkbox" id="lab-res-critical" class="rounded" /><span>Critical Alert</span></label>
+        </div>
+        <div><label class="block text-slate-600 mb-1">Notes</label><input type="text" id="lab-res-notes" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" /></div>
+        <div class="flex items-center justify-end space-x-3 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-lab-result')" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold">Save Result</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT PATIENT -->
+  <div id="modal-patient-edit" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Update Patient Record</h3>
+        <button onclick="closeModal('modal-patient-edit')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-patient-edit" onsubmit="submitPatientEdit(event)" class="space-y-3 text-xs font-medium text-slate-700">
+        <input type="hidden" id="edit-patient-id" />
+        <div><label class="block text-slate-600 mb-1">Phone Number</label><input type="text" id="edit-patient-phone" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" /></div>
+        <div><label class="block text-slate-600 mb-1">Address</label><input type="text" id="edit-patient-address" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-slate-600 mb-1">Allergy Status*</label><input type="text" id="edit-patient-allergy" required class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" /></div>
+          <div><label class="block text-slate-600 mb-1">Allergy Details</label><input type="text" id="edit-patient-allergy-details" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" /></div>
+        </div>
+        <div class="flex items-center justify-end space-x-3 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-patient-edit')" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE STAFF USER (ADMIN) -->
+  <div id="modal-create-user" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Provision Staff Account</h3>
+        <button onclick="closeModal('modal-create-user')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-create-user" onsubmit="submitCreateUser(event)" class="space-y-3 text-xs font-medium text-slate-700">
+        <div><label class="block text-slate-600 mb-1">Username*</label><input type="text" id="new-user-username" required class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" /></div>
+        <div><label class="block text-slate-600 mb-1">Full Name*</label><input type="text" id="new-user-fullname" required class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" /></div>
+        <div><label class="block text-slate-600 mb-1">Clinical Role*</label>
+          <select id="new-user-role" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900 font-semibold">
+            <option value="DOCTOR">DOCTOR</option>
+            <option value="NURSE">NURSE</option>
+            <option value="PHARMACIST">PHARMACIST</option>
+            <option value="LABORATORY_STAFF">LABORATORY_STAFF</option>
+            <option value="ADMIN">ADMIN</option>
+          </select>
+        </div>
+        <div><label class="block text-slate-600 mb-1">Initial Password*</label><input type="password" id="new-user-password" required minlength="8" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-slate-900" /></div>
+        <div class="flex items-center justify-end space-x-3 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-create-user')" class="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-bold">Create Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ======================================================== -->
   <!-- FRONTEND LOGIC & JAVASCRIPT APP -->
   <!-- ======================================================== -->
@@ -896,6 +1172,7 @@
     let authToken = localStorage.getItem('carelink_token') || null;
     let currentWardId = null;
     let currentAdmissionId = null;
+    let currentAdmissionPatientId = null;
     let vitalsChartInstance = null;
     let cachedPatients = [];
     let cachedWards = [];
@@ -952,6 +1229,9 @@
         else if (temp >= 39.1) score += 2;
         else if ((temp >= 35.1 && temp <= 36.0) || (temp >= 38.1 && temp <= 39.0)) score += 1;
       }
+      if (v.on_supplemental_oxygen) score += 2;
+      const acvpu = (v.consciousness_level || 'A').toUpperCase();
+      if (['C', 'V', 'P', 'U'].includes(acvpu)) score += 3;
       return score;
     }
 
@@ -1404,6 +1684,9 @@
                     <button onclick="openVitalsForAdm(${activeAdm.id})" class="p-1.5 hover:bg-slate-100 text-slate-600 rounded-lg transition" title="Record Vitals">
                       <i data-lucide="plus-circle" class="w-4 h-4"></i>
                     </button>
+                    <button onclick="openTransferModal(${activeAdm.id})" class="px-2 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-semibold transition" title="Transfer Bed">
+                      Transfer
+                    </button>
                   </div>
                   <button onclick="openDischargeModal(${activeAdm.id})" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-xs font-semibold transition" title="Discharge Patient">
                     Discharge
@@ -1465,6 +1748,7 @@
         const alerts = alertsRes.ok ? await alertsRes.json() : null;
         const vitals = vitalsRes.ok ? await vitalsRes.json() : [];
         const adm = admRes.ok ? await admRes.json() : null;
+        currentAdmissionPatientId = adm ? adm.patient_id : null;
 
         // Render Safety Alert Banner
         renderSafetyAlertBanner(alerts);
@@ -1477,6 +1761,13 @@
 
         // Render Vitals Table
         renderVitalsTable(vitals);
+
+        // Load Watchdog, Medications & Investigations
+        await Promise.all([
+          loadWatchdogAlerts(),
+          loadClinicalMedications(admissionId),
+          loadClinicalInvestigations(admissionId),
+        ]);
 
         lucide.createIcons();
       } catch (e) {
@@ -1850,10 +2141,11 @@
 
         const tbody = document.getElementById('patients-table-body');
         if (!cachedPatients.length) {
-          tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">No patients registered.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">No patients registered.</td></tr>';
           return;
         }
 
+        const canEdit = authUser && ['DOCTOR', 'ADMIN'].includes(authUser.role);
         tbody.innerHTML = cachedPatients.map(p => `
           <tr class="hover:bg-slate-50/80">
             <td class="px-4 py-3 font-mono font-bold text-teal-700">${escapeHtml(p.patient_number)}</td>
@@ -1867,6 +2159,9 @@
             </td>
             <td class="px-4 py-3 text-slate-500">${escapeHtml(p.phone_number || '--')}</td>
             <td class="px-4 py-3 text-slate-500 max-w-xs truncate">${escapeHtml(p.address || p.occupation || '--')}</td>
+            <td class="px-4 py-3 text-right">
+              ${canEdit ? `<button onclick="openEditPatientModal(${p.id})" class="px-2.5 py-1 bg-slate-100 hover:bg-teal-50 text-teal-800 rounded text-[11px] font-semibold">Edit</button>` : '<span class="text-slate-300">--</span>'}
+            </td>
           </tr>
         `).join('');
       } catch (e) {
@@ -1927,6 +2222,7 @@
             </table>
           </div>
         `;
+        await loadAdminUsers();
       } catch (e) {
         console.error(e);
       }
@@ -1971,6 +2267,8 @@
         respiratory_rate: status === 'NOT_MEASURED' ? null : parseInt(document.getElementById('v-resp').value),
         temperature: status === 'NOT_MEASURED' ? null : parseFloat(document.getElementById('v-temp').value),
         spo2: status === 'NOT_MEASURED' ? null : parseFloat(document.getElementById('v-spo2').value),
+        on_supplemental_oxygen: Boolean(document.getElementById('v-oxygen')?.checked),
+        consciousness_level: document.getElementById('v-acvpu')?.value || 'A',
         measurement_status: status,
         not_measured_reason: notMeasuredReason,
         notes: document.getElementById('v-notes').value || null
@@ -2256,9 +2554,14 @@
                 <h3 class="text-sm font-bold text-indigo-950">AI SBAR Shift Handover Draft</h3>
                 <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">${escapeHtml(draft.metadata.provider)} (${escapeHtml(draft.metadata.mode)})</span>
               </div>
-              <button type="button" onclick="copyAIDraftText()" class="px-3 py-1 bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-lg text-xs font-semibold transition inline-flex items-center">
-                <i data-lucide="copy" class="w-3.5 h-3.5 mr-1.5"></i>Copy SBAR Text
-              </button>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="saveAIDraftAsHandoverNote()" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition inline-flex items-center">
+                  <i data-lucide="save" class="w-3.5 h-3.5 mr-1.5"></i>Save as Handover Note
+                </button>
+                <button type="button" onclick="copyAIDraftText()" class="px-3 py-1 bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-lg text-xs font-semibold transition inline-flex items-center">
+                  <i data-lucide="copy" class="w-3.5 h-3.5 mr-1.5"></i>Copy SBAR Text
+                </button>
+              </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div class="bg-white p-3 rounded-xl border border-indigo-100"><span class="font-bold text-indigo-800 block mb-1">S - Situation</span><p class="text-slate-700">${escapeHtml(draft.situation)}</p></div>
@@ -2286,12 +2589,41 @@
         .catch(() => showToast('Copy unavailable in this browser context', 'warning'));
     }
 
-    async function askAIChartQuestion(e) {
+    async function saveAIDraftAsHandoverNote() {
+      const admissionId = document.getElementById('handover-admission-select').value || currentAdmissionId;
+      if (!admissionId || !window._lastAiSbarDraft) {
+        showToast('Generate an AI SBAR draft first', 'warning');
+        return;
+      }
+      try {
+        const res = await apiRequest('/clinical/notes', {
+          method: 'POST',
+          body: JSON.stringify({
+            admission_id: parseInt(admissionId),
+            author_id: authUser ? authUser.id : 1,
+            note_type: 'HANDOVER_NOTE',
+            content: window._lastAiSbarDraft,
+          })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Failed to save handover note');
+        }
+        showToast('AI SBAR draft saved as official Shift Handover Note', 'success');
+        await loadHandoverSummary();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function askAIChartQuestion(e, source = 'clinical') {
       e.preventDefault();
-      const admissionId = document.getElementById('timeline-admission-select').value || currentAdmissionId;
-      const input = document.getElementById('ai-qa-input');
-      const btn = document.getElementById('btn-ai-qa');
-      const container = document.getElementById('ai-qa-result-container');
+      const admissionId = source === 'timeline'
+        ? (document.getElementById('timeline-admission-select').value || currentAdmissionId)
+        : (document.getElementById('clinical-admission-select').value || currentAdmissionId);
+      const input = document.getElementById(`ai-qa-input-${source}`);
+      const btn = document.getElementById(`btn-ai-qa-${source}`);
+      const container = document.getElementById(`ai-qa-result-${source}`);
       const question = input.value.trim();
       if (!admissionId) {
         showToast('Please select an active admission first', 'warning');
@@ -2367,6 +2699,608 @@
         btn.disabled = false;
         btn.innerHTML = '<i data-lucide="sparkles" class="w-3 h-3 mr-1"></i><span>AI Draft Summary</span>';
         lucide.createIcons();
+      }
+    }
+
+    // Clinical Watchdog, FHIR Export, Bed Transfer, Pharmacy, Labs & Admin UI Handlers
+    async function exportFhirBundle() {
+      if (!currentAdmissionPatientId) {
+        showToast('Select an active admission first to export FHIR bundle', 'warning');
+        return;
+      }
+      try {
+        const res = await apiRequest(`/clinical/fhir/${currentAdmissionPatientId}`);
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'FHIR export failed');
+        }
+        const bundle = await res.json();
+        const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/fhir+json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `carelink-fhir-patient-${currentAdmissionPatientId}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Exported HL7 FHIR R4 Bundle (${bundle.total} resources)`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function loadWatchdogAlerts() {
+      const container = document.getElementById('watchdog-alerts-list');
+      if (!container) return;
+      if (!authUser || !['DOCTOR', 'NURSE', 'ADMIN'].includes(authUser.role)) {
+        container.innerHTML = '<span class="text-slate-400">Watchdog alerts restricted to clinical monitoring staff.</span>';
+        return;
+      }
+      try {
+        const res = await apiRequest('/clinical/watchdog/alerts');
+        if (!res.ok) return;
+        const alerts = await res.json();
+        if (!alerts.length) {
+          container.innerHTML = '<div class="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 font-semibold">No open clinical watchdog alerts.</div>';
+          return;
+        }
+        container.innerHTML = alerts.map(a => `
+          <div class="p-3 rounded-lg border ${a.severity === 'CRITICAL' ? 'bg-rose-50 border-rose-200 text-rose-950' : 'bg-amber-50 border-amber-200 text-amber-950'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="font-bold flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded text-[10px] ${a.severity === 'CRITICAL' ? 'bg-rose-600 text-white' : 'bg-amber-600 text-white'}">${escapeHtml(a.severity)}</span>
+                <span>${escapeHtml(a.alert_type)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] bg-white border border-slate-200 text-slate-700">${escapeHtml(a.status || 'OPEN')}</span>
+              </div>
+              <p class="mt-1 text-xs">${escapeHtml(a.message)}</p>
+            </div>
+            ${a.id ? `
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${a.status === 'OPEN' ? `<button onclick="acknowledgeWatchdogAlert(${a.id})" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded text-[11px] font-semibold">Acknowledge</button>` : ''}
+                <button onclick="resolveWatchdogAlert(${a.id})" class="px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white rounded text-[11px] font-semibold">Resolve</button>
+              </div>
+            ` : ''}
+          </div>
+        `).join('');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function runWatchdogScan() {
+      try {
+        const res = await apiRequest('/clinical/watchdog/scan?force_ignore_cooldown=true', { method: 'POST' });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Watchdog scan failed');
+        }
+        const data = await res.json();
+        showToast(`Watchdog scan complete: ${data.alerts_triggered_count} alert(s) triggered`, data.alerts_triggered_count ? 'warning' : 'success');
+        await loadWatchdogAlerts();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function acknowledgeWatchdogAlert(alertId) {
+      try {
+        const res = await apiRequest(`/clinical/watchdog/alerts/${alertId}/acknowledge`, {
+          method: 'POST',
+          body: JSON.stringify({ note: 'Acknowledged from CareLink dashboard' })
+        });
+        if (!res.ok) throw new Error('Failed to acknowledge alert');
+        showToast(`Alert #${alertId} acknowledged`, 'success');
+        await loadWatchdogAlerts();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function resolveWatchdogAlert(alertId) {
+      try {
+        const res = await apiRequest(`/clinical/watchdog/alerts/${alertId}/resolve`, {
+          method: 'POST',
+          body: JSON.stringify({ note: 'Resolved from CareLink dashboard' })
+        });
+        if (!res.ok) throw new Error('Failed to resolve alert');
+        showToast(`Alert #${alertId} resolved`, 'success');
+        await loadWatchdogAlerts();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function openTransferModal(admissionId) {
+      document.getElementById('transfer-admission-id').value = admissionId;
+      const availableBeds = cachedBeds.filter(b => b.status === 'AVAILABLE');
+      if (!availableBeds.length) {
+        showToast('No available beds across wards for transfer', 'warning');
+        return;
+      }
+      const wardMap = Object.fromEntries(cachedWards.map(w => [w.id, w.name]));
+      document.getElementById('transfer-bed-select').innerHTML = availableBeds.map(b =>
+        `<option value="${b.id}" data-ward="${b.ward_id}">${escapeHtml(wardMap[b.ward_id] || 'Ward #' + b.ward_id)} — ${escapeHtml(b.bed_number)}</option>`
+      ).join('');
+      openModal('modal-transfer');
+    }
+
+    async function submitTransfer(e) {
+      e.preventDefault();
+      const admId = parseInt(document.getElementById('transfer-admission-id').value);
+      const bedSel = document.getElementById('transfer-bed-select');
+      const targetBedId = parseInt(bedSel.value);
+      const targetWardId = parseInt(bedSel.options[bedSel.selectedIndex].dataset.ward);
+      const reason = document.getElementById('transfer-reason').value.trim() || null;
+      try {
+        const res = await apiRequest(`/admissions/${admId}/transfer`, {
+          method: 'POST',
+          body: JSON.stringify({ target_bed_id: targetBedId, target_ward_id: targetWardId, reason })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Transfer failed');
+        }
+        showToast('Patient transferred to new bed successfully', 'success');
+        closeModal('modal-transfer');
+        document.getElementById('form-transfer').reset();
+        await loadWardBeds();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function loadClinicalMedications(admissionId) {
+      const container = document.getElementById('clinical-medications-list');
+      if (!container) return;
+      try {
+        const res = await apiRequest(`/medications/admission/${admissionId}`);
+        if (!res.ok) return;
+        const meds = await res.json();
+        if (!meds.length) {
+          container.innerHTML = '<p class="text-slate-400 italic">No medication orders recorded for this admission.</p>';
+          return;
+        }
+        const isDoc = authUser && ['DOCTOR', 'ADMIN'].includes(authUser.role);
+        const isPharm = authUser && ['PHARMACIST', 'ADMIN'].includes(authUser.role);
+        const canAdmin = authUser && ['NURSE', 'DOCTOR', 'ADMIN'].includes(authUser.role);
+
+        container.innerHTML = meds.map(m => `
+          <div class="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-900">${escapeHtml(m.medication_name)} <span class="font-normal text-slate-600">(${escapeHtml(m.dose)} &bull; ${escapeHtml(m.route)} &bull; ${escapeHtml(m.frequency)})</span></span>
+              <div class="flex items-center gap-1">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${m.status === 'ACTIVE' ? 'bg-teal-100 text-teal-800' : 'bg-slate-200 text-slate-700'}">${escapeHtml(m.status)}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800">${escapeHtml(m.dispense_status || 'PENDING')}</span>
+              </div>
+            </div>
+            ${m.safety_warnings ? `<div class="text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1">${escapeHtml(m.safety_warnings)}</div>` : ''}
+            ${m.status === 'ACTIVE' ? `
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                ${canAdmin ? `<button onclick="administerMedication(${m.id})" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-semibold">Administer</button>` : ''}
+                ${isPharm ? `<button onclick="dispenseMedication(${m.id}, 'DISPENSED')" class="px-2 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded text-[11px] font-semibold">Dispense</button>` : ''}
+                ${isDoc ? `<button onclick="discontinueMedication(${m.id})" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded text-[11px] font-semibold">Discontinue</button>` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `).join('');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function openPrescribeModal() {
+      const admId = document.getElementById('clinical-admission-select').value || currentAdmissionId;
+      if (!admId) {
+        showToast('Select an active admission first', 'warning');
+        return;
+      }
+      document.getElementById('prescribe-admission-id').value = admId;
+      document.getElementById('med-safety-preview').classList.add('hidden');
+      openModal('modal-prescribe');
+    }
+
+    async function runMedSafetyCheck() {
+      const admId = document.getElementById('prescribe-admission-id').value;
+      const medName = document.getElementById('med-name').value.trim();
+      const box = document.getElementById('med-safety-preview');
+      if (!admId || !medName) return;
+      try {
+        const res = await apiRequest(`/medications/safety-check?admission_id=${admId}&medication_name=${encodeURIComponent(medName)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        box.classList.remove('hidden');
+        if (data.warnings && data.warnings.length) {
+          box.className = 'mt-1.5 p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-semibold';
+          box.innerText = data.warnings.join(' | ');
+        } else {
+          box.className = 'mt-1.5 p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold';
+          box.innerText = 'No allergy cross-matches or duplicate active orders detected.';
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function submitMedicationOrder(e) {
+      e.preventDefault();
+      const admId = parseInt(document.getElementById('prescribe-admission-id').value);
+      const override = Boolean(document.getElementById('med-override').checked);
+      const today = new Date().toISOString().slice(0, 10);
+      try {
+        const res = await apiRequest('/medications/', {
+          method: 'POST',
+          body: JSON.stringify({
+            admission_id: admId,
+            medication_name: document.getElementById('med-name').value.trim(),
+            dose: document.getElementById('med-dose').value.trim(),
+            route: document.getElementById('med-route').value.trim(),
+            frequency: document.getElementById('med-freq').value.trim(),
+            start_date: today,
+            prescribed_by: authUser ? authUser.id : 1,
+            instructions: document.getElementById('med-instructions').value.trim() || null,
+            enforce_safety_checks: true,
+            override_safety_warnings: override,
+            override_reason: override ? 'Clinician override via CareLink UI' : null,
+          })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Prescription failed');
+        }
+        showToast('Medication order created', 'success');
+        closeModal('modal-prescribe');
+        document.getElementById('form-prescribe').reset();
+        await loadClinicalMedications(admId);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function dispenseMedication(orderId, status) {
+      try {
+        const res = await apiRequest(`/medications/${orderId}/dispense`, {
+          method: 'POST',
+          body: JSON.stringify({ status, pharmacy_notes: `Marked ${status} via Pharmacy Console` })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Dispense failed');
+        }
+        showToast(`Order #${orderId} marked ${status}`, 'success');
+        await loadClinicalMedications(currentAdmissionId);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function administerMedication(orderId) {
+      try {
+        const res = await apiRequest('/medications/administrations', {
+          method: 'POST',
+          body: JSON.stringify({
+            medication_order_id: orderId,
+            administered_by: authUser ? authUser.id : 1,
+            administered_at: new Date().toISOString(),
+            status: 'ADMINISTERED',
+            notes: 'Administered via CareLink bedside chart'
+          })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Administration failed');
+        }
+        showToast(`Dose logged for Order #${orderId}`, 'success');
+        await loadClinicalMedications(currentAdmissionId);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function discontinueMedication(orderId) {
+      const reason = window.prompt('Enter clinical reason for discontinuation:');
+      if (!reason || !reason.trim()) return;
+      try {
+        const res = await apiRequest(`/medications/${orderId}/discontinue`, {
+          method: 'POST',
+          body: JSON.stringify({ discontinued_by: authUser ? authUser.id : 1, reason: reason.trim() })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Discontinuation failed');
+        }
+        showToast(`Medication order #${orderId} discontinued`, 'success');
+        await loadClinicalMedications(currentAdmissionId);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function loadClinicalInvestigations(admissionId) {
+      const container = document.getElementById('clinical-investigations-list');
+      if (!container) return;
+      try {
+        const res = await apiRequest(`/investigations/admission/${admissionId}`);
+        if (!res.ok) return;
+        const orders = await res.json();
+        if (!orders.length) {
+          container.innerHTML = '<p class="text-slate-400 italic">No diagnostic investigations ordered for this admission.</p>';
+          return;
+        }
+        const canCollect = authUser && ['NURSE', 'LABORATORY_STAFF', 'LAB_TECH', 'DOCTOR', 'ADMIN'].includes(authUser.role);
+        const canRecord = authUser && ['LABORATORY_STAFF', 'LAB_TECH', 'DOCTOR', 'ADMIN'].includes(authUser.role);
+        container.innerHTML = orders.map(o => `
+          <div class="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-900">${escapeHtml(o.test_name)} <span class="font-normal text-slate-500">(${escapeHtml(o.category)})</span></span>
+              <div class="flex items-center gap-1">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${o.urgency === 'STAT' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(o.urgency)}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-800">${escapeHtml(o.status)}</span>
+              </div>
+            </div>
+            ${(o.results && o.results.length) ? o.results.map(r => `
+              <div class="text-[11px] p-2 rounded bg-white border ${r.critical_alert ? 'border-rose-300 text-rose-900 font-bold' : 'border-slate-200 text-slate-700'}">
+                Result: ${escapeHtml(r.result_value)} ${r.reference_range ? `(Ref: ${escapeHtml(r.reference_range)})` : ''}
+                ${r.critical_alert ? ' [CRITICAL]' : ''}
+              </div>
+            `).join('') : ''}
+            ${o.status !== 'COMPLETED' && o.status !== 'CANCELLED' ? `
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                ${o.status === 'ORDERED' && canCollect ? `<button onclick="collectSpecimen(${o.id})" class="px-2 py-1 bg-cyan-600 hover:bg-cyan-700 text-white rounded text-[11px] font-semibold">Collect Sample</button>` : ''}
+                ${canRecord ? `<button onclick="openLabResultModal(${o.id})" class="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[11px] font-semibold">Record Result</button>` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `).join('');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function openLabOrderModal() {
+      const admId = document.getElementById('clinical-admission-select').value || currentAdmissionId;
+      if (!admId) {
+        showToast('Select an active admission first', 'warning');
+        return;
+      }
+      document.getElementById('lab-order-admission-id').value = admId;
+      openModal('modal-lab-order');
+    }
+
+    async function submitLabOrder(e) {
+      e.preventDefault();
+      const admId = parseInt(document.getElementById('lab-order-admission-id').value);
+      try {
+        const res = await apiRequest('/investigations/orders', {
+          method: 'POST',
+          body: JSON.stringify({
+            admission_id: admId,
+            test_name: document.getElementById('lab-test-name').value.trim(),
+            category: document.getElementById('lab-category').value.trim(),
+            urgency: document.getElementById('lab-urgency').value,
+            clinical_indication: document.getElementById('lab-indication').value.trim() || null,
+            ordered_by: authUser ? authUser.id : 1,
+          })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Investigation order failed');
+        }
+        showToast('Investigation ordered', 'success');
+        closeModal('modal-lab-order');
+        document.getElementById('form-lab-order').reset();
+        await loadClinicalInvestigations(admId);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function collectSpecimen(orderId) {
+      try {
+        const res = await apiRequest(`/investigations/orders/${orderId}/collect`, {
+          method: 'POST',
+          body: JSON.stringify({ notes: 'Collected from bedside' })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Sample collection update failed');
+        }
+        showToast(`Specimen collected for Order #${orderId}`, 'success');
+        await loadClinicalInvestigations(currentAdmissionId);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function openLabResultModal(orderId) {
+      document.getElementById('lab-result-order-id').value = orderId;
+      openModal('modal-lab-result');
+    }
+
+    async function submitLabResult(e) {
+      e.preventDefault();
+      const orderId = parseInt(document.getElementById('lab-result-order-id').value);
+      try {
+        const res = await apiRequest('/investigations/results', {
+          method: 'POST',
+          body: JSON.stringify({
+            investigation_order_id: orderId,
+            recorded_by: authUser ? authUser.id : 1,
+            result_value: document.getElementById('lab-res-value').value.trim(),
+            reference_range: document.getElementById('lab-res-range').value.trim() || null,
+            is_abnormal: Boolean(document.getElementById('lab-res-abnormal').checked),
+            critical_alert: Boolean(document.getElementById('lab-res-critical').checked),
+            notes: document.getElementById('lab-res-notes').value.trim() || null,
+          })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Failed to record result');
+        }
+        showToast('Investigation result recorded', 'success');
+        closeModal('modal-lab-result');
+        document.getElementById('form-lab-result').reset();
+        await loadClinicalPatientData();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function loadLateInvestigations() {
+      try {
+        const res = await apiRequest('/investigations/late');
+        if (!res.ok) return;
+        const late = await res.json();
+        if (!late.length) {
+          showToast('All pending investigations are within SLA turnaround targets.', 'success');
+        } else {
+          showToast(`${late.length} overdue lab order(s): ` + late.map(l => `${l.test_name} (${l.elapsed_hours}h)`).join(', '), 'warning');
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function openEditPatientModal(patientId) {
+      const p = getPatientById(patientId);
+      if (!p) return;
+      document.getElementById('edit-patient-id').value = p.id;
+      document.getElementById('edit-patient-phone').value = p.phone_number || '';
+      document.getElementById('edit-patient-address').value = p.address || '';
+      document.getElementById('edit-patient-allergy').value = p.allergy_status || '';
+      document.getElementById('edit-patient-allergy-details').value = p.allergy_details || '';
+      openModal('modal-patient-edit');
+    }
+
+    async function submitPatientEdit(e) {
+      e.preventDefault();
+      const patientId = parseInt(document.getElementById('edit-patient-id').value);
+      try {
+        const res = await apiRequest(`/patients/${patientId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            phone_number: document.getElementById('edit-patient-phone').value.trim() || null,
+            address: document.getElementById('edit-patient-address').value.trim() || null,
+            allergy_status: document.getElementById('edit-patient-allergy').value.trim(),
+            allergy_details: document.getElementById('edit-patient-allergy-details').value.trim() || null,
+          })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Failed to update patient');
+        }
+        showToast('Patient record updated', 'success');
+        closeModal('modal-patient-edit');
+        await loadPatientsDirectory();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function verifyAuditChain() {
+      const banner = document.getElementById('audit-verify-banner');
+      try {
+        const res = await apiRequest('/audit/verify');
+        if (!res.ok) throw new Error('Audit verification failed');
+        const v = await res.json();
+        banner.classList.remove('hidden');
+        banner.innerHTML = `
+          <div class="p-4 rounded-xl border ${v.tamper_detected ? 'bg-rose-50 border-rose-300 text-rose-900' : 'bg-emerald-50 border-emerald-300 text-emerald-900'} text-xs font-semibold flex items-center justify-between">
+            <span>${escapeHtml(v.status)}: ${escapeHtml(v.details)}</span>
+            <span class="font-mono text-[11px]">${v.records_verified} records</span>
+          </div>
+        `;
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function loadAdminUsers() {
+      const container = document.getElementById('admin-users-container');
+      if (!container) return;
+      try {
+        const res = await apiRequest('/users/');
+        if (!res.ok) {
+          container.innerHTML = '<p class="text-slate-400">Admin privileges required to manage staff accounts.</p>';
+          return;
+        }
+        const users = await res.json();
+        container.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-600">
+              <thead class="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2">Username</th>
+                  <th class="px-3 py-2">Full Name</th>
+                  <th class="px-3 py-2">Role</th>
+                  <th class="px-3 py-2">Status</th>
+                  <th class="px-3 py-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${users.map(u => `
+                  <tr>
+                    <td class="px-3 py-2 font-mono font-bold text-slate-800">${escapeHtml(u.username)}</td>
+                    <td class="px-3 py-2 font-semibold">${escapeHtml(u.full_name)}</td>
+                    <td class="px-3 py-2"><span class="px-2 py-0.5 rounded bg-slate-100 font-bold text-[10px]">${escapeHtml(u.role)}</span></td>
+                    <td class="px-3 py-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${u.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${u.is_active ? 'ACTIVE' : 'INACTIVE'}</span></td>
+                    <td class="px-3 py-2 text-right">
+                      ${authUser && authUser.id !== u.id ? `<button onclick="toggleUserActive(${u.id}, ${!u.is_active})" class="px-2 py-1 rounded text-[11px] font-semibold ${u.is_active ? 'bg-rose-50 text-rose-700 hover:bg-rose-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">${u.is_active ? 'Deactivate' : 'Activate'}</button>` : '<span class="text-[11px] text-slate-400">Current</span>'}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function openCreateUserModal() {
+      openModal('modal-create-user');
+    }
+
+    async function submitCreateUser(e) {
+      e.preventDefault();
+      try {
+        const res = await apiRequest('/users/', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: document.getElementById('new-user-username').value.trim(),
+            full_name: document.getElementById('new-user-fullname').value.trim(),
+            role: document.getElementById('new-user-role').value,
+            password: document.getElementById('new-user-password').value,
+          })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Failed to create staff user');
+        }
+        showToast('Staff account created', 'success');
+        closeModal('modal-create-user');
+        document.getElementById('form-create-user').reset();
+        await loadAdminUsers();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function toggleUserActive(userId, nextActive) {
+      try {
+        const res = await apiRequest(`/users/${userId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ is_active: nextActive })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Failed to update user status');
+        }
+        showToast(`Staff account ${nextActive ? 'activated' : 'deactivated'}`, 'success');
+        await loadAdminUsers();
+      } catch (err) {
+        showToast(err.message, 'error');
       }
     }
 

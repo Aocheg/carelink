@@ -12,6 +12,9 @@ def test_root_dashboard_endpoint_returns_html(client: TestClient):
     assert "NEWS2" in response.text
     assert "AI Draft SBAR" in response.text
     assert "AI Longitudinal Chart" in response.text
+    assert "Export FHIR R4" in response.text
+    assert "Run Watchdog Scan" in response.text
+    assert "Verify SHA-256 Chain" in response.text
 
 
 def test_health_check_endpoint(client: TestClient):
