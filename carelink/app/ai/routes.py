@@ -15,7 +15,7 @@ from app.ai.service import (
     get_ai_service_status,
 )
 from app.database.connection import get_db
-from app.users.dependencies import get_current_user, require_roles
+from app.users.dependencies import get_current_user, require_permission, require_roles
 from app.users.models import User
 
 router = APIRouter(
@@ -80,7 +80,7 @@ def ai_chart_qa_endpoint(
     admission_id: int,
     payload: ChartQARequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("clinical_notes:read")),
 ):
     try:
         return answer_chart_question(

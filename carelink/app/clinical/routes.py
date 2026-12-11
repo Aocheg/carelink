@@ -69,7 +69,7 @@ def get_clinical_notes_endpoint(
 def get_handover_summary_endpoint(
     admission_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("clinical_notes:read")),
 ):
     try:
         return generate_handover_summary(db, admission_id)
@@ -84,7 +84,7 @@ def get_handover_summary_endpoint(
 def get_unified_clinical_timeline_endpoint(
     admission_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("clinical_notes:read")),
 ):
     try:
         return get_unified_clinical_timeline(db, admission_id)
@@ -98,7 +98,7 @@ def get_unified_clinical_timeline_endpoint(
 def get_admission_alerts_endpoint(
     admission_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("vitals:read")),
 ):
     try:
         return get_admission_alerts(db, admission_id)

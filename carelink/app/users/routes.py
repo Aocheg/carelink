@@ -3,14 +3,18 @@ from sqlalchemy.orm import Session
 
 from app.database.connection import SessionLocal
 from app.users.schemas import (
+    PasswordChangeRequest,
     UserCreate,
     UserLogin,
     UserResponse,
+    UserUpdate,
 )
 from app.users.service import (
     authenticate_user,
+    change_user_password,
     create_user,
     get_users,
+    update_user,
 )
 from app.users.dependencies import get_current_user, require_roles
 from app.users.models import User
@@ -119,3 +123,43 @@ def login(
         "access_token": access_token,
         "token_type": "bearer",
     }
+
+
+@router.patch(
+    "/{user_id}",
+    response_model=UserResponse,
+)
+def update_user_endpoint(
+    user_id: int,
+    user_update: UserUpdate,
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(require_roles("ADMIN")),
+):
+    try:
+        return update_user(
+            db,
+            user_id=user_id,
+            update_data=user_update,
+            actor_user_id=admin_user.id,
+        )
+    except ValueError as e:
+        status_code = 404 if "not found" in str(e).lower() else 400
+        raise HTTPException(status_code=status_code, detail=str(e))
+
+
+@router.post("/me/password")
+def change_my_password_endpoint(
+    payload: PasswordChangeRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    try:
+        change_user_password(
+            db,
+            user_id=current_user.id,
+            current_password=payload.current_password,
+            new_password=payload.new_password,
+        )
+        return {"status": "PASSWORD_UPDATED"}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))

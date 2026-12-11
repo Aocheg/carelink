@@ -662,4 +662,84 @@ def test_http_clinical_role_boundaries_and_actor_attribution(client, db):
     assert ok_vitals.json()["recorded_by"] == nurse.id
 
 
+def test_admin_user_lifecycle_and_password_change(client, db):
+    admin = create_user(
+        db,
+        username="life.admin",
+        full_name="Lifecycle Admin",
+        role="ADMIN",
+        password="AdminPassword123!",
+    )
+    staff = create_user(
+        db,
+        username="life.staff",
+        full_name="Lifecycle Staff",
+        role="NURSE",
+        password="StaffPassword123!",
+    )
+    admin_headers = {
+        "Authorization": f"Bearer {create_access_token(user_id=admin.id, username=admin.username, role=admin.role)}"
+    }
+    staff_headers = {
+        "Authorization": f"Bearer {create_access_token(user_id=staff.id, username=staff.username, role=staff.role)}"
+    }
+
+    # Non-admin cannot PATCH users -> 403
+    assert client.patch(
+        f"/users/{staff.id}",
+        headers=staff_headers,
+        json={"role": "DOCTOR"},
+    ).status_code == 403
+
+    # Admin cannot deactivate self -> 400
+    assert client.patch(
+        f"/users/{admin.id}",
+        headers=admin_headers,
+        json={"is_active": False},
+    ).status_code == 400
+
+    # Admin updates staff role & deactivates/reactivates
+    upd = client.patch(
+        f"/users/{staff.id}",
+        headers=admin_headers,
+        json={"role": "PHARMACIST", "is_active": False},
+    )
+    assert upd.status_code == 200
+    assert upd.json()["role"] == "PHARMACIST"
+    assert upd.json()["is_active"] is False
+
+    # Deactivated user login fails -> 401
+    assert client.post(
+        "/users/login",
+        json={"username": "life.staff", "password": "StaffPassword123!"},
+    ).status_code == 401
+
+    # Reactivate and change password
+    assert client.patch(
+        f"/users/{staff.id}",
+        headers=admin_headers,
+        json={"is_active": True},
+    ).status_code == 200
+
+    # Wrong current password -> 400
+    assert client.post(
+        "/users/me/password",
+        headers=staff_headers,
+        json={"current_password": "WrongPassword!", "new_password": "NewStaffPassword123!"},
+    ).status_code == 400
+
+    # Valid password change -> 200 and new login succeeds
+    pw_resp = client.post(
+        "/users/me/password",
+        headers=staff_headers,
+        json={"current_password": "StaffPassword123!", "new_password": "NewStaffPassword123!"},
+    )
+    assert pw_resp.status_code == 200
+    assert client.post(
+        "/users/login",
+        json={"username": "life.staff", "password": "NewStaffPassword123!"},
+    ).status_code == 200
+
+
+
 
