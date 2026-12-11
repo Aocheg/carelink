@@ -35,3 +35,20 @@ def test_static_files_serving(client: TestClient):
     response = client.get("/static/index.html")
     assert response.status_code == 200
     assert "text/html" in response.headers.get("content-type", "")
+
+
+def test_dashboard_has_password_visibility_toggles(client: TestClient):
+    """
+    Verify that password inputs include visibility toggle buttons and handlers.
+    """
+    response = client.get("/")
+    assert response.status_code == 200
+    html = response.text
+    assert 'id="gateway-password"' in html
+    assert 'id="toggle-gateway-password"' in html
+    assert "togglePasswordVisibility('gateway-password', this)" in html
+    assert 'id="new-user-password"' in html
+    assert 'id="toggle-new-user-password"' in html
+    assert "togglePasswordVisibility('new-user-password', this)" in html
+    assert "function togglePasswordVisibility(inputId, btn)" in html
+
