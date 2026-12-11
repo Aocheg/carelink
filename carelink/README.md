@@ -157,3 +157,7 @@ Active prototype / portfolio project in ongoing development.
 Adanu Oche Gabriel
 
 GitHub: https://github.com/Aocheg
+
+## License
+
+All rights reserved. See [LICENSE](LICENSE) for details. No copying, duplication, modification, or redistribution of this project is permitted without prior written permission from the author.
