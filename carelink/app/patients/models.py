@@ -86,7 +86,7 @@ class Patient(Base):
         DateTime,
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(datetime.UTC)
+        onupdate=lambda: datetime.now(timezone.utc)
     )
 
 class NextOfKin(Base):

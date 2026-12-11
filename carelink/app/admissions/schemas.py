@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class AdmissionCreate(BaseModel):
@@ -20,6 +20,21 @@ class AdmissionCreate(BaseModel):
 class AdmissionDischarge(BaseModel):
     discharged_by: int
     discharge_summary: str
+
+
+class AdmissionUpdate(BaseModel):
+    reason_for_admission: str | None = Field(default=None, max_length=500)
+    presenting_complaint: str | None = Field(default=None, max_length=500)
+    patient_account: str | None = Field(default=None, max_length=1000)
+    doctor_assessment: str | None = Field(default=None, max_length=2000)
+    nursing_assessment: str | None = Field(default=None, max_length=2000)
+    nursing_diagnosis: str | None = Field(default=None, max_length=2000)
+
+
+class AdmissionTransfer(BaseModel):
+    target_bed_id: int = Field(gt=0)
+    target_ward_id: int | None = Field(default=None, gt=0)
+    reason: str | None = Field(default=None, max_length=500)
 
 
 class AdmissionResponse(BaseModel):

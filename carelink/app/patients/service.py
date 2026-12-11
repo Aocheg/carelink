@@ -1,8 +1,9 @@
-from datetime import date
+from datetime import date, datetime, timezone
 from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.audit.service import create_audit_log
 from app.patients.models import Patient, NextOfKin
 
 
@@ -138,3 +139,51 @@ def get_next_of_kins(db: Session, patient_id: int):
     )
 
     return result.scalars().all()
+
+
+def update_patient(
+    db: Session,
+    patient_id: int,
+    update_data,
+    updated_by: int | None = None,
+):
+    patient = db.get(Patient, patient_id)
+    if patient is None:
+        raise ValueError("Patient not found")
+
+    changes = update_data.model_dump(exclude_unset=True)
+    if not changes:
+        raise ValueError("No fields provided for patient update")
+
+    if "full_name" in changes:
+        cleaned_name = (changes["full_name"] or "").strip()
+        if not cleaned_name:
+            raise ValueError("Patient full_name cannot be empty")
+        changes["full_name"] = cleaned_name
+
+    if "allergy_status" in changes:
+        cleaned_allergy = (changes["allergy_status"] or "").strip()
+        if not cleaned_allergy:
+            raise ValueError("Patient allergy_status cannot be empty")
+        changes["allergy_status"] = cleaned_allergy
+
+    for field, value in changes.items():
+        setattr(patient, field, value)
+    patient.updated_at = datetime.now(timezone.utc)
+
+    try:
+        db.flush()
+        create_audit_log(
+            db,
+            user_id=updated_by,
+            action="UPDATE",
+            entity_type="PATIENT",
+            entity_id=patient.id,
+            details=f"Patient {patient.patient_number} updated ({', '.join(sorted(changes.keys()))})",
+        )
+        db.commit()
+        db.refresh(patient)
+        return patient
+    except Exception:
+        db.rollback()
+        raise

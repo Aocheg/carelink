@@ -252,3 +252,120 @@ def get_admissions_by_patient(
         .order_by(Admission.admitted_at.desc())
     )
     return result.scalars().all()
+
+
+def update_admission(
+    db: Session,
+    admission_id: int,
+    update_data: Any,
+    updated_by: int | None = None,
+):
+    admission = db.get(Admission, admission_id)
+    if admission is None:
+        raise ValueError("Admission not found")
+
+    if admission.status != "ACTIVE":
+        raise ValueError("Cannot update an inactive or discharged admission")
+
+    changes = update_data.model_dump(exclude_unset=True)
+    if not changes:
+        raise ValueError("No fields provided for admission update")
+
+    if "reason_for_admission" in changes:
+        cleaned = (changes["reason_for_admission"] or "").strip()
+        if not cleaned:
+            raise ValueError("reason_for_admission cannot be empty")
+        changes["reason_for_admission"] = cleaned
+
+    for field, value in changes.items():
+        setattr(admission, field, value)
+    admission.updated_at = datetime.now(timezone.utc)
+
+    try:
+        db.flush()
+        create_audit_log(
+            db,
+            user_id=updated_by,
+            action="UPDATE",
+            entity_type="ADMISSION",
+            entity_id=admission.id,
+            details=f"Admission {admission.admission_number} updated ({', '.join(sorted(changes.keys()))})",
+        )
+        db.commit()
+        db.refresh(admission)
+        return admission
+    except Exception:
+        db.rollback()
+        raise
+
+
+def transfer_admission(
+    db: Session,
+    admission_id: int,
+    transfer_data: Any,
+    transferred_by: int,
+):
+    admission = db.get(Admission, admission_id)
+    if admission is None:
+        raise ValueError("Admission not found")
+
+    if admission.status != "ACTIVE":
+        raise ValueError("Cannot transfer an inactive or discharged admission")
+
+    user = db.get(User, transferred_by)
+    if user is None or not user.is_active:
+        raise ValueError("Transferring healthcare worker is invalid or inactive")
+    if user.role not in ("NURSE", "DOCTOR", "ADMIN"):
+        raise ValueError(
+            f"User with role '{user.role}' cannot transfer patients. Only NURSE, DOCTOR, or ADMIN can transfer."
+        )
+
+    target_bed = db.get(Bed, transfer_data.target_bed_id)
+    if target_bed is None:
+        raise ValueError("Target bed not found")
+
+    if target_bed.id == admission.bed_id:
+        raise ValueError("Patient is already assigned to the selected bed")
+
+    if target_bed.status != "AVAILABLE":
+        raise ValueError("Target bed is not available")
+
+    target_ward_id = transfer_data.target_ward_id or target_bed.ward_id
+    target_ward = db.get(Ward, target_ward_id)
+    if target_ward is None:
+        raise ValueError("Target ward not found")
+
+    if target_bed.ward_id != target_ward.id:
+        raise ValueError("Target bed does not belong to target ward")
+
+    old_bed = db.get(Bed, admission.bed_id)
+    old_ward_id = admission.ward_id
+    old_bed_id = admission.bed_id
+
+    try:
+        if old_bed:
+            old_bed.status = "AVAILABLE"
+        target_bed.status = "OCCUPIED"
+        admission.ward_id = target_ward.id
+        admission.bed_id = target_bed.id
+        admission.updated_at = datetime.now(timezone.utc)
+        db.flush()
+
+        reason_note = f" Reason: {transfer_data.reason.strip()}" if getattr(transfer_data, "reason", None) else ""
+        create_audit_log(
+            db,
+            user_id=transferred_by,
+            action="TRANSFER",
+            entity_type="ADMISSION",
+            entity_id=admission.id,
+            details=(
+                f"Admission {admission.admission_number} transferred from "
+                f"Ward {old_ward_id}/Bed {old_bed_id} to Ward {target_ward.id}/Bed {target_bed.id}.{reason_note}"
+            ),
+        )
+        db.commit()
+        db.refresh(admission)
+        return admission
+    except Exception:
+        db.rollback()
+        raise

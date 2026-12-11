@@ -15,6 +15,21 @@ class PatientCreate(BaseModel):
     allergy_status: str
     allergy_details: str | None = None
 
+
+class PatientUpdate(BaseModel):
+    full_name: str | None = None
+    date_of_birth: date | None = None
+    sex: str | None = None
+    marital_status: str | None = None
+    religion: str | None = None
+    occupation: str | None = None
+    address: str | None = None
+    phone_number: str | None = None
+    blood_group: str | None = None
+    genotype: str | None = None
+    allergy_status: str | None = None
+    allergy_details: str | None = None
+
 class PatientResponse(BaseModel):
     id: int
     patient_number: str

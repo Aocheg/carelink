@@ -707,3 +707,134 @@ def test_admission_numbers_are_unique(db):
     assert first_admission.admission_number != second_admission.admission_number
     assert first_admission.admission_number == "ADM-2026-000001"
     assert second_admission.admission_number == "ADM-2026-000002"
+
+
+def test_transfer_admission_swaps_beds_and_logs_audit(client, db):
+    from app.users.tokens import create_access_token
+
+    patient = create_patient(
+        db,
+        PatientCreate(full_name="Transfer Patient", allergy_status="NO_KNOWN_ALLERGIES"),
+    )
+    facility = create_facility(db, FacilityCreate(name="Transfer Hospital"))
+    ward_a = create_ward(db, WardCreate(facility_id=facility.id, name="Ward A"))
+    ward_b = create_ward(db, WardCreate(facility_id=facility.id, name="Ward B"))
+    bed_a1 = create_bed(db, BedCreate(ward_id=ward_a.id, bed_number="A-01"))
+    bed_b1 = create_bed(db, BedCreate(ward_id=ward_b.id, bed_number="B-01"))
+    bed_b2 = create_bed(db, BedCreate(ward_id=ward_b.id, bed_number="B-02"))
+
+    nurse = create_user(
+        db,
+        username="trans.nurse",
+        full_name="Transfer Nurse",
+        role="NURSE",
+        password="NursePassword123!",
+    )
+    pharmacist = create_user(
+        db,
+        username="trans.pharm",
+        full_name="Transfer Pharmacist",
+        role="PHARMACIST",
+        password="PharmPassword123!",
+    )
+
+    admission = create_admission(
+        db,
+        AdmissionCreate(
+            patient_id=patient.id,
+            ward_id=ward_a.id,
+            bed_id=bed_a1.id,
+            source="A&E/Emergency",
+            reason_for_admission="Observation",
+            admitted_by=nurse.id,
+        ),
+    )
+
+    # Occupy bed_b2 so we can test occupied target rejection
+    bed_b2.status = "OCCUPIED"
+    db.commit()
+
+    nurse_headers = {
+        "Authorization": f"Bearer {create_access_token(user_id=nurse.id, username=nurse.username, role=nurse.role)}"
+    }
+    pharm_headers = {
+        "Authorization": f"Bearer {create_access_token(user_id=pharmacist.id, username=pharmacist.username, role=pharmacist.role)}"
+    }
+
+    # Pharmacist cannot transfer -> 403
+    assert client.post(
+        f"/admissions/{admission.id}/transfer",
+        headers=pharm_headers,
+        json={"target_bed_id": bed_b1.id, "target_ward_id": ward_b.id},
+    ).status_code == 403
+
+    # Occupied target bed rejected -> 400
+    assert client.post(
+        f"/admissions/{admission.id}/transfer",
+        headers=nurse_headers,
+        json={"target_bed_id": bed_b2.id, "target_ward_id": ward_b.id},
+    ).status_code == 400
+
+    # Valid transfer -> 200 and atomic bed swap
+    resp = client.post(
+        f"/admissions/{admission.id}/transfer",
+        headers=nurse_headers,
+        json={"target_bed_id": bed_b1.id, "target_ward_id": ward_b.id, "reason": "Step-down transfer"},
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["ward_id"] == ward_b.id
+    assert data["bed_id"] == bed_b1.id
+
+    db.refresh(bed_a1)
+    db.refresh(bed_b1)
+    assert bed_a1.status == "AVAILABLE"
+    assert bed_b1.status == "OCCUPIED"
+
+    audit = db.query(AuditLog).filter(
+        AuditLog.entity_type == "ADMISSION",
+        AuditLog.entity_id == admission.id,
+        AuditLog.action == "TRANSFER",
+    ).first()
+    assert audit is not None
+
+
+def test_patch_admission_updates_assessments(client, db):
+    from app.users.tokens import create_access_token
+
+    patient = create_patient(
+        db,
+        PatientCreate(full_name="Assess Patient", allergy_status="NO_KNOWN_ALLERGIES"),
+    )
+    facility = create_facility(db, FacilityCreate(name="Assess Hospital"))
+    ward = create_ward(db, WardCreate(facility_id=facility.id, name="Medical Ward"))
+    bed = create_bed(db, BedCreate(ward_id=ward.id, bed_number="M-01"))
+    doctor = create_user(
+        db,
+        username="assess.doc",
+        full_name="Dr. Assess",
+        role="DOCTOR",
+        password="DoctorPassword123!",
+    )
+    admission = create_admission(
+        db,
+        AdmissionCreate(
+            patient_id=patient.id,
+            ward_id=ward.id,
+            bed_id=bed.id,
+            source="A&E/Emergency",
+            reason_for_admission="Chest pain",
+            admitted_by=doctor.id,
+        ),
+    )
+
+    doc_headers = {
+        "Authorization": f"Bearer {create_access_token(user_id=doctor.id, username=doctor.username, role=doctor.role)}"
+    }
+    resp = client.patch(
+        f"/admissions/{admission.id}",
+        headers=doc_headers,
+        json={"doctor_assessment": "Troponin negative, continue telemetry"},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["doctor_assessment"] == "Troponin negative, continue telemetry"

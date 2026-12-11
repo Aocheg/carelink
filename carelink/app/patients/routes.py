@@ -4,6 +4,7 @@ from app.database.connection import get_db
 from app.patients.schemas import (
     PatientCreate,
     PatientResponse,
+    PatientUpdate,
     NextOfKinCreate,
     NextOfKinResponse,
 )
@@ -13,6 +14,7 @@ from app.patients.service import (
     get_patient_by_id,
     search_patients,
     find_duplicate_patient,
+    update_patient,
     create_next_of_kin,
     get_next_of_kins,
 )
@@ -155,5 +157,24 @@ def get_patient_endpoint(
         )
 
     return patient
+
+
+@router.patch("/{patient_id}", response_model=PatientResponse)
+def update_patient_endpoint(
+    patient_id: int,
+    patient_update: PatientUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("patients:update")),
+):
+    try:
+        return update_patient(
+            db,
+            patient_id=patient_id,
+            update_data=patient_update,
+            updated_by=current_user.id,
+        )
+    except ValueError as err:
+        status_code = 404 if "not found" in str(err).lower() else 400
+        raise HTTPException(status_code=status_code, detail=str(err))
 
 

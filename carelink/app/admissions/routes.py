@@ -6,14 +6,18 @@ from app.admissions.schemas import (
     AdmissionCreate,
     AdmissionDischarge,
     AdmissionResponse,
+    AdmissionTransfer,
+    AdmissionUpdate,
 )
 from app.admissions.service import (
     create_admission,
     discharge_admission,
     get_admissions,
     get_admission_by_id,
+    transfer_admission,
+    update_admission,
 )
-from app.users.dependencies import require_permission
+from app.users.dependencies import require_permission, require_roles
 from app.users.models import User
 
 
@@ -105,3 +109,47 @@ def discharge_admission_endpoint(
             status_code=400,
             detail=str(error),
         )
+
+
+@router.patch(
+    "/{admission_id}",
+    response_model=AdmissionResponse,
+)
+def update_admission_endpoint(
+    admission_id: int,
+    admission_update: AdmissionUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("admissions:update")),
+):
+    try:
+        return update_admission(
+            db,
+            admission_id=admission_id,
+            update_data=admission_update,
+            updated_by=current_user.id,
+        )
+    except ValueError as error:
+        status_code = 404 if "not found" in str(error).lower() else 400
+        raise HTTPException(status_code=status_code, detail=str(error))
+
+
+@router.post(
+    "/{admission_id}/transfer",
+    response_model=AdmissionResponse,
+)
+def transfer_admission_endpoint(
+    admission_id: int,
+    transfer_data: AdmissionTransfer,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("DOCTOR", "NURSE", "ADMIN")),
+):
+    try:
+        return transfer_admission(
+            db,
+            admission_id=admission_id,
+            transfer_data=transfer_data,
+            transferred_by=current_user.id,
+        )
+    except ValueError as error:
+        status_code = 404 if "not found" in str(error).lower() else 400
+        raise HTTPException(status_code=status_code, detail=str(error))

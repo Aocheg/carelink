@@ -125,3 +125,68 @@ def test_create_patient_creates_audit_log(db):
     assert audit_log.action == "CREATE"
 
 
+def test_patch_patient_updates_fields_and_audit_trail(client, db):
+    from app.users.service import create_user
+    from app.users.tokens import create_access_token
+
+    doctor = create_user(
+        db,
+        username="pat.doc",
+        full_name="Dr. Patient Editor",
+        role="DOCTOR",
+        password="DoctorPassword123!",
+    )
+    nurse = create_user(
+        db,
+        username="pat.nurse",
+        full_name="Nurse Viewer",
+        role="NURSE",
+        password="NursePassword123!",
+    )
+    patient = create_patient(
+        db,
+        PatientCreate(
+            full_name="Initial Name",
+            allergy_status="NO_KNOWN_ALLERGIES",
+            phone_number="08012345678",
+        ),
+    )
+    db.commit()
+
+    doc_token = create_access_token(user_id=doctor.id, username=doctor.username, role=doctor.role)
+    nurse_token = create_access_token(user_id=nurse.id, username=nurse.username, role=nurse.role)
+
+    # Nurse lacks patients:update permission -> 403
+    forbidden = client.patch(
+        f"/patients/{patient.id}",
+        headers={"Authorization": f"Bearer {nurse_token}"},
+        json={"phone_number": "08099999999"},
+    )
+    assert forbidden.status_code == 403
+
+    # Doctor updates allergies and phone number -> 200
+    resp = client.patch(
+        f"/patients/{patient.id}",
+        headers={"Authorization": f"Bearer {doc_token}"},
+        json={
+            "allergy_status": "Penicillin",
+            "allergy_details": "Urticaria",
+            "phone_number": "08099999999",
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["allergy_status"] == "Penicillin"
+    assert data["allergy_details"] == "Urticaria"
+    assert data["phone_number"] == "08099999999"
+
+    audit = db.query(AuditLog).filter(
+        AuditLog.entity_type == "PATIENT",
+        AuditLog.entity_id == patient.id,
+        AuditLog.action == "UPDATE",
+    ).first()
+    assert audit is not None
+    assert audit.user_id == doctor.id
+
+
+
