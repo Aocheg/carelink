@@ -90,7 +90,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         "patients:read", "patients:create", "patients:update",
         "admissions:read", "admissions:create", "admissions:update",
         "vitals:read", "vitals:create",
-        "medications:read", "medications:prescribe", "medications:administer",
+        "medications:read", "medications:prescribe", "medications:administer", "medications:dispense",
         "investigations:read", "investigations:order", "investigations:record",
         "clinical_notes:read", "clinical_notes:create",
         "discharge:read", "discharge:authorize",

@@ -66,6 +66,32 @@ class MedicationOrder(Base):
         nullable=True,
     )
 
+    dispense_status: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default="PENDING",
+    )
+
+    dispensed_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=True,
+    )
+
+    dispensed_at: Mapped[datetime | None] = mapped_column(
+        UTCDateTime,
+        nullable=True,
+    )
+
+    pharmacy_notes: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    safety_warnings: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime,
         nullable=False,

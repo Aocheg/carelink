@@ -1048,3 +1048,124 @@ def test_api_rejects_administration_for_discontinued_order(
     assert response.json()["detail"] == (
         "Medication order is not active"
     )
+
+
+def test_pharmacist_dispense_and_medication_safety_guardrails(client, db):
+    admission, doctor, nurse = create_test_data(db)
+    patient = db.get(Patient, admission.patient_id)
+    patient.allergy_status = "Penicillin"
+    patient.allergy_details = "Severe rash"
+    pharmacist = User(
+        username="testpharmacist",
+        password_hash="NOT_SET_YET",
+        full_name="Test Pharmacist",
+        role="PHARMACIST",
+        is_active=True,
+    )
+    db.add(pharmacist)
+    db.commit()
+
+    # Safety pre-check flags Penicillin cross-match for Amoxicillin
+    check_resp = client.get(
+        f"/medications/safety-check?admission_id={admission.id}&medication_name=Amoxicillin",
+        headers=_auth_headers(doctor),
+    )
+    assert check_resp.status_code == 200
+    check_data = check_resp.json()
+    assert check_data["has_allergy_risk"] is True
+    assert len(check_data["warnings"]) >= 1
+
+    # Strict safety check blocks prescribing Amoxicillin without override
+    blocked_resp = client.post(
+        "/medications/",
+        headers=_auth_headers(doctor),
+        json={
+            "admission_id": admission.id,
+            "medication_name": "Amoxicillin",
+            "dose": "500 mg",
+            "route": "ORAL",
+            "frequency": "TDS",
+            "start_date": "2026-09-15",
+            "prescribed_by": doctor.id,
+            "enforce_safety_checks": True,
+        },
+    )
+    assert blocked_resp.status_code == 400
+    assert "allergy" in blocked_resp.json()["detail"].lower()
+
+    # Prescribing safe drug (Azithromycin) succeeds with PENDING dispense status
+    ok_resp = client.post(
+        "/medications/",
+        headers=_auth_headers(doctor),
+        json={
+            "admission_id": admission.id,
+            "medication_name": "Azithromycin",
+            "dose": "500 mg",
+            "route": "ORAL",
+            "frequency": "OD",
+            "start_date": "2026-09-15",
+            "prescribed_by": doctor.id,
+            "enforce_safety_checks": True,
+        },
+    )
+    assert ok_resp.status_code == 201
+    order_id = ok_resp.json()["id"]
+    assert ok_resp.json()["dispense_status"] == "PENDING"
+
+    # Duplicate active Azithromycin blocked under strict check unless overridden
+    dup_resp = client.post(
+        "/medications/",
+        headers=_auth_headers(doctor),
+        json={
+            "admission_id": admission.id,
+            "medication_name": "Azithromycin",
+            "dose": "500 mg",
+            "route": "ORAL",
+            "frequency": "OD",
+            "start_date": "2026-09-15",
+            "prescribed_by": doctor.id,
+            "enforce_safety_checks": True,
+        },
+    )
+    assert dup_resp.status_code == 400
+    assert "duplicate" in dup_resp.json()["detail"].lower()
+
+    # Doctor and Nurse cannot dispense -> 403
+    assert client.post(
+        f"/medications/{order_id}/dispense",
+        headers=_auth_headers(doctor),
+        json={"status": "DISPENSED"},
+    ).status_code == 403
+    assert client.post(
+        f"/medications/{order_id}/dispense",
+        headers=_auth_headers(nurse),
+        json={"status": "DISPENSED"},
+    ).status_code == 403
+
+    # HELD without pharmacy_notes -> 422
+    assert client.post(
+        f"/medications/{order_id}/dispense",
+        headers=_auth_headers(pharmacist),
+        json={"status": "HELD"},
+    ).status_code == 422
+
+    # Pharmacist verifies/dispenses -> 200 and audited
+    disp_resp = client.post(
+        f"/medications/{order_id}/dispense",
+        headers=_auth_headers(pharmacist),
+        json={"status": "DISPENSED", "pharmacy_notes": "Checked dose and dispensed 5-day pack"},
+    )
+    assert disp_resp.status_code == 200
+    disp_data = disp_resp.json()
+    assert disp_data["dispense_status"] == "DISPENSED"
+    assert disp_data["dispensed_by"] == pharmacist.id
+    assert disp_data["dispensed_at"] is not None
+    assert "5-day pack" in disp_data["pharmacy_notes"]
+
+    audit = db.query(AuditLog).filter(
+        AuditLog.entity_type == "MEDICATION_ORDER",
+        AuditLog.entity_id == order_id,
+        AuditLog.action == "DISPENSE",
+    ).first()
+    assert audit is not None
+    assert audit.user_id == pharmacist.id

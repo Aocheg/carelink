@@ -7,12 +7,16 @@ from app.medications.schemas import (
     MedicationAdministrationResponse,
     MedicationOrderCreate,
     MedicationOrderDiscontinue,
+    MedicationOrderDispense,
     MedicationOrderResponse,
+    MedicationSafetyCheckResponse,
 )
 from app.medications.service import (
     create_medication_administration,
     create_medication_order,
     discontinue_medication_order,
+    dispense_medication_order,
+    evaluate_medication_safety,
     get_medication_administration_by_id,
     get_medication_administrations_by_order,
     get_medication_order_by_id,
@@ -167,6 +171,54 @@ def get_medication_administrations_by_order_endpoint(
     except ValueError as error:
         raise HTTPException(
             status_code=404,
+            detail=str(error),
+        )
+
+
+@router.get(
+    "/safety-check",
+    response_model=MedicationSafetyCheckResponse,
+)
+def medication_safety_check_endpoint(
+    admission_id: int,
+    medication_name: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("medications:read")),
+):
+    try:
+        return evaluate_medication_safety(
+            db,
+            admission_id=admission_id,
+            medication_name=medication_name,
+        )
+    except ValueError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error),
+        )
+
+
+@router.post(
+    "/{medication_order_id}/dispense",
+    response_model=MedicationOrderResponse,
+)
+def dispense_medication_order_endpoint(
+    medication_order_id: int,
+    dispense_data: MedicationOrderDispense,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("medications:dispense")),
+):
+    try:
+        return dispense_medication_order(
+            db,
+            medication_order_id=medication_order_id,
+            dispense_data=dispense_data,
+            pharmacist_id=current_user.id,
+        )
+    except ValueError as error:
+        status_code = 404 if "not found" in str(error).lower() else 400
+        raise HTTPException(
+            status_code=status_code,
             detail=str(error),
         )
 

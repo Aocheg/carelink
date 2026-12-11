@@ -39,6 +39,13 @@ class MedicationOrderCreate(BaseModel):
         max_length=2000,
     )
 
+    enforce_safety_checks: bool = False
+    override_safety_warnings: bool = False
+    override_reason: str | None = Field(
+        default=None,
+        max_length=500,
+    )
+
     @field_validator(
         "medication_name",
         "dose",
@@ -105,6 +112,11 @@ class MedicationOrderResponse(BaseModel):
     prescribed_by: int
     status: str
     instructions: str | None
+    dispense_status: str = "PENDING"
+    dispensed_by: int | None = None
+    dispensed_at: datetime | None = None
+    pharmacy_notes: str | None = None
+    safety_warnings: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -224,3 +236,33 @@ class MedicationAdministrationResponse(BaseModel):
 class MedicationOrderDiscontinue(BaseModel):
     discontinued_by: int
     reason: str
+
+
+class MedicationOrderDispense(BaseModel):
+    status: str
+    pharmacy_notes: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("status")
+    @classmethod
+    def validate_dispense_status(cls, value: str) -> str:
+        cleaned = value.strip().upper()
+        allowed = {"VERIFIED", "DISPENSED", "HELD"}
+        if cleaned not in allowed:
+            raise ValueError("dispense status must be VERIFIED, DISPENSED, or HELD")
+        return cleaned
+
+    @model_validator(mode="after")
+    def validate_hold_notes(self):
+        notes = self.pharmacy_notes.strip() if self.pharmacy_notes else None
+        if self.status == "HELD" and not notes:
+            raise ValueError("pharmacy_notes is required when holding a medication order")
+        self.pharmacy_notes = notes
+        return self
+
+
+class MedicationSafetyCheckResponse(BaseModel):
+    admission_id: int
+    medication_name: str
+    has_allergy_risk: bool
+    has_duplicate_order: bool
+    warnings: list[str] = []
