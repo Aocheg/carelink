@@ -199,3 +199,75 @@ def test_fhir_endpoint_forbidden_for_pharmacist(client, fhir_fixture):
 
     response = client.get(f"/clinical/fhir/{patient.id}", headers=headers)
     assert response.status_code == 403
+
+
+def test_fhir_bundle_includes_allergies_medications_and_diagnostic_reports(db, fhir_fixture):
+    from app.investigations.models import InvestigationOrder, InvestigationResult
+    from app.medications.models import MedicationAdministration, MedicationOrder
+
+    patient = fhir_fixture["patient"]
+    admission = fhir_fixture["admission"]
+    doctor = fhir_fixture["doctor"]
+
+    patient.allergy_status = "Penicillin"
+    patient.allergy_details = "Anaphylaxis"
+    db.flush()
+
+    med = MedicationOrder(
+        admission_id=admission.id,
+        medication_name="Clopidogrel",
+        dose="75 mg",
+        route="ORAL",
+        frequency="OD",
+        start_date=date(2026, 10, 15),
+        prescribed_by=doctor.id,
+        status="ACTIVE",
+    )
+    db.add(med)
+    db.flush()
+
+    med_admin = MedicationAdministration(
+        medication_order_id=med.id,
+        administered_by=doctor.id,
+        administered_at=datetime(2026, 10, 15, 10, 0, tzinfo=timezone.utc),
+        status="ADMINISTERED",
+    )
+    db.add(med_admin)
+
+    inv = InvestigationOrder(
+        admission_id=admission.id,
+        test_name="Troponin I",
+        category="CARDIOLOGY",
+        ordered_by=doctor.id,
+        ordered_at=datetime(2026, 10, 15, 9, 15, tzinfo=timezone.utc),
+        urgency="STAT",
+        status="COMPLETED",
+    )
+    db.add(inv)
+    db.flush()
+
+    inv_res = InvestigationResult(
+        investigation_order_id=inv.id,
+        recorded_by=doctor.id,
+        recorded_at=datetime(2026, 10, 15, 9, 45, tzinfo=timezone.utc),
+        result_value="0.45 ng/mL",
+        reference_range="< 0.04 ng/mL",
+        is_abnormal=True,
+        critical_alert=True,
+    )
+    db.add(inv_res)
+    db.commit()
+
+    bundle = export_patient_fhir_bundle(db, patient.id, requesting_user_id=doctor.id)
+    resource_types = [entry["resource"]["resourceType"] for entry in bundle["entry"]]
+    assert "Patient" in resource_types
+    assert "Encounter" in resource_types
+    assert "Observation" in resource_types
+    assert "AllergyIntolerance" in resource_types
+    assert "MedicationRequest" in resource_types
+    assert "MedicationAdministration" in resource_types
+    assert "DiagnosticReport" in resource_types
+
+    diag = next(e["resource"] for e in bundle["entry"] if e["resource"]["resourceType"] == "DiagnosticReport")
+    assert diag["code"]["text"] == "Troponin I"
+    assert "[CRITICAL]" in diag["conclusion"]

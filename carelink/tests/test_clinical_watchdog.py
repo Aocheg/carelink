@@ -255,3 +255,69 @@ def test_watchdog_endpoints_rbac(client, watchdog_fixture, db):
     # 3. Lab technician forbidden from clinical watchdog scan
     forbidden_res = client.post("/clinical/watchdog/scan", headers=lab_headers)
     assert forbidden_res.status_code == 403
+
+
+def test_watchdog_persistence_acknowledge_and_resolve(client, watchdog_fixture, db):
+    adm1 = watchdog_fixture["adm1"]
+    doctor = watchdog_fixture["doctor"]
+    nurse = watchdog_fixture["nurse"]
+
+    crit_vital = VitalSign(
+        admission_id=adm1.id,
+        recorded_by=nurse.id,
+        recorded_at=datetime.now(timezone.utc),
+        systolic_bp=84,
+        pulse=134,
+        respiratory_rate=26,
+        temperature=39.2,
+        spo2=88.0,
+        measurement_status="COMPLETE",
+    )
+    db.add(crit_vital)
+    db.commit()
+
+    doc_headers = {
+        "Authorization": f"Bearer {create_access_token(user_id=doctor.id, username=doctor.username, role=doctor.role)}"
+    }
+    nurse_headers = {
+        "Authorization": f"Bearer {create_access_token(user_id=nurse.id, username=nurse.username, role=nurse.role)}"
+    }
+
+    scan_res = client.post("/clinical/watchdog/scan", headers=doc_headers)
+    assert scan_res.status_code == 200
+    assert scan_res.json()["alerts_triggered_count"] >= 1
+
+    # Persisted alerts returned via GET /clinical/watchdog/alerts
+    alerts_res = client.get("/clinical/watchdog/alerts", headers=nurse_headers)
+    assert alerts_res.status_code == 200
+    open_alerts = alerts_res.json()
+    assert len(open_alerts) >= 1
+    alert_id = open_alerts[0]["id"]
+    assert open_alerts[0]["status"] == "OPEN"
+
+    # Nurse acknowledges alert
+    ack_res = client.post(
+        f"/clinical/watchdog/alerts/{alert_id}/acknowledge",
+        headers=nurse_headers,
+        json={"note": "Doctor paged and IV fluids started"},
+    )
+    assert ack_res.status_code == 200
+    assert ack_res.json()["status"] == "ACKNOWLEDGED"
+    assert ack_res.json()["acknowledged_by"] == nurse.id
+
+    # Doctor resolves alert
+    res_res = client.post(
+        f"/clinical/watchdog/alerts/{alert_id}/resolve",
+        headers=doc_headers,
+        json={"note": "Patient stabilized after resuscitation"},
+    )
+    assert res_res.status_code == 200
+    assert res_res.json()["status"] == "RESOLVED"
+    assert res_res.json()["resolved_by"] == doctor.id
+
+    # Resolved alert is excluded from default active list, included when status=RESOLVED
+    active_after = client.get("/clinical/watchdog/alerts", headers=doc_headers).json()
+    assert all(a["id"] != alert_id for a in active_after)
+    resolved_list = client.get("/clinical/watchdog/alerts?status=RESOLVED", headers=doc_headers).json()
+    assert any(a["id"] == alert_id for a in resolved_list)
+    assert verify_audit_trail(db)["status"] == "VALID"

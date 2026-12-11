@@ -76,3 +76,7 @@ class HandoverSummary(BaseModel):
     latest_doctor_review: dict | None = None
     latest_nursing_note: dict | None = None
     pending_investigations: list[dict] = []
+
+
+class WatchdogAlertAction(BaseModel):
+    note: str | None = Field(default=None, max_length=500)

@@ -17,7 +17,7 @@ from app.audit.models import AuditLog
 from app.vitals.models import VitalSign
 from app.medications.models import MedicationOrder, MedicationAdministration
 from app.investigations.models import InvestigationOrder, InvestigationResult
-from app.clinical.models import ClinicalNote
+from app.clinical.models import ClinicalAlert, ClinicalNote
 
 from app.patients.routes import router as patients_router
 from app.facilities.routes import router as facilities_router

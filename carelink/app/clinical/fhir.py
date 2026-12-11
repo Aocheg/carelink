@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 from app.admissions.models import Admission
 from app.audit.service import create_audit_log
 from app.clinical.alerts import calculate_news2_score
+from app.investigations.models import InvestigationOrder
+from app.medications.models import MedicationAdministration, MedicationOrder
 from app.patients.models import Patient
 from app.vitals.models import VitalSign
 
@@ -285,6 +287,120 @@ def export_patient_fhir_bundle(
             })
 
     # Log the export action to the cryptographic audit trail
+    # 4. AllergyIntolerance (when patient has documented allergies)
+    allergy_status = (patient.allergy_status or "").strip()
+    nkda_sentinels = {"", "NO", "NONE", "NKDA", "NKA", "NO KNOWN ALLERGY", "NO_KNOWN_ALLERGIES"}
+    if allergy_status.upper() not in nkda_sentinels:
+        allergy_text = allergy_status
+        if patient.allergy_details:
+            allergy_text = f"{allergy_status} ({patient.allergy_details})"
+        entries.append({
+            "fullUrl": f"urn:uuid:allergy-{patient.id}",
+            "resource": {
+                "resourceType": "AllergyIntolerance",
+                "id": f"allergy-{patient.id}",
+                "clinicalStatus": {
+                    "coding": [{
+                        "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical",
+                        "code": "active",
+                    }]
+                },
+                "verificationStatus": {
+                    "coding": [{
+                        "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",
+                        "code": "confirmed",
+                    }]
+                },
+                "code": {"text": allergy_text},
+                "patient": {"reference": f"Patient/{patient.id}"},
+            },
+        })
+
+    # 5. MedicationRequest & MedicationAdministration Resources
+    if admission_ids:
+        med_stmt = (
+            select(MedicationOrder)
+            .where(MedicationOrder.admission_id.in_(admission_ids))
+            .order_by(MedicationOrder.created_at.asc())
+        )
+        med_orders = list(db.execute(med_stmt).scalars().all())
+        med_order_ids = [m.id for m in med_orders]
+
+        for m in med_orders:
+            med_status = "active" if m.status == "ACTIVE" else ("stopped" if m.status == "DISCONTINUED" else "completed")
+            entries.append({
+                "fullUrl": f"urn:uuid:medicationrequest-{m.id}",
+                "resource": {
+                    "resourceType": "MedicationRequest",
+                    "id": f"medreq-{m.id}",
+                    "status": med_status,
+                    "intent": "order",
+                    "medicationCodeableConcept": {
+                        "text": f"{m.medication_name} {m.dose}",
+                    },
+                    "subject": {"reference": f"Patient/{patient.id}"},
+                    "encounter": {"reference": f"Encounter/admission-{m.admission_id}"},
+                    "authoredOn": _format_utc_iso(m.created_at),
+                    "dosageInstruction": [
+                        {
+                            "text": f"{m.dose} {m.route} {m.frequency}"
+                            + (f" - {m.instructions}" if m.instructions else ""),
+                        }
+                    ],
+                },
+            })
+
+        if med_order_ids:
+            admin_stmt = (
+                select(MedicationAdministration, MedicationOrder)
+                .join(MedicationOrder, MedicationAdministration.medication_order_id == MedicationOrder.id)
+                .where(MedicationAdministration.medication_order_id.in_(med_order_ids))
+                .order_by(MedicationAdministration.administered_at.asc())
+            )
+            for adm_rec, med_ord in db.execute(admin_stmt).all():
+                fhir_admin_status = "completed" if adm_rec.status == "ADMINISTERED" else "not-done"
+                entries.append({
+                    "fullUrl": f"urn:uuid:medicationadministration-{adm_rec.id}",
+                    "resource": {
+                        "resourceType": "MedicationAdministration",
+                        "id": f"medadmin-{adm_rec.id}",
+                        "status": fhir_admin_status,
+                        "medicationCodeableConcept": {
+                            "text": f"{med_ord.medication_name} {med_ord.dose}",
+                        },
+                        "subject": {"reference": f"Patient/{patient.id}"},
+                        "context": {"reference": f"Encounter/admission-{med_ord.admission_id}"},
+                        "effectiveDateTime": _format_utc_iso(adm_rec.administered_at),
+                    },
+                })
+
+        # 6. DiagnosticReport Resources for Completed Investigations
+        inv_stmt = (
+            select(InvestigationOrder)
+            .where(InvestigationOrder.admission_id.in_(admission_ids))
+            .order_by(InvestigationOrder.ordered_at.asc())
+        )
+        for inv in db.execute(inv_stmt).scalars().all():
+            for res in inv.results:
+                entries.append({
+                    "fullUrl": f"urn:uuid:diagnosticreport-{res.id}",
+                    "resource": {
+                        "resourceType": "DiagnosticReport",
+                        "id": f"diagreport-{res.id}",
+                        "status": "final",
+                        "category": [{"text": inv.category}],
+                        "code": {"text": inv.test_name},
+                        "subject": {"reference": f"Patient/{patient.id}"},
+                        "encounter": {"reference": f"Encounter/admission-{inv.admission_id}"},
+                        "effectiveDateTime": _format_utc_iso(res.recorded_at),
+                        "conclusion": (
+                            f"{res.result_value}"
+                            + (f" (Ref: {res.reference_range})" if res.reference_range else "")
+                            + (" [CRITICAL]" if res.critical_alert else (" [ABNORMAL]" if res.is_abnormal else ""))
+                        ),
+                    },
+                })
+
     create_audit_log(
         db=db,
         user_id=requesting_user_id,

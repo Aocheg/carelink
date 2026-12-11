@@ -11,6 +11,7 @@ SHA-256 chained audit trail generation for NDPA 2023 & clinical governance compl
 """
 
 from datetime import datetime, timedelta, timezone
+import json
 import threading
 from typing import Any
 
@@ -20,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.admissions.models import Admission
 from app.audit.service import create_audit_log
 from app.clinical.alerts import calculate_news2_score, evaluate_clinical_alerts
-from app.clinical.models import ClinicalNote
+from app.clinical.models import ClinicalAlert, ClinicalNote
 from app.investigations.models import InvestigationOrder
 from app.vitals.models import VitalSign
 
@@ -71,10 +72,161 @@ class ClinicalSafetyWatchdog:
                 "total_scans_run": self.total_scans_run,
             }
 
-    def get_active_alerts(self) -> list[dict[str, Any]]:
-        """Returns a snapshot of current active clinical alerts."""
+    def get_active_alerts(
+        self,
+        db: Session | None = None,
+        status: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Returns persisted clinical alerts (when db provided) or current in-memory snapshot."""
+        if db is not None:
+            stmt = select(ClinicalAlert)
+            if status:
+                stmt = stmt.where(ClinicalAlert.status == status.strip().upper())
+            else:
+                stmt = stmt.where(ClinicalAlert.status.in_(["OPEN", "ACKNOWLEDGED"]))
+            stmt = stmt.order_by(ClinicalAlert.triggered_at.desc())
+            rows = db.execute(stmt).scalars().all()
+            results: list[dict[str, Any]] = []
+            for row in rows:
+                extra: dict[str, Any] = {}
+                if row.payload_json:
+                    try:
+                        extra = json.loads(row.payload_json)
+                    except json.JSONDecodeError:
+                        extra = {}
+                item = {
+                    **extra,
+                    "id": row.id,
+                    "alert_key": row.alert_key,
+                    "alert_type": row.alert_type,
+                    "severity": row.severity,
+                    "status": row.status,
+                    "admission_id": row.admission_id,
+                    "patient_id": row.patient_id,
+                    "message": row.message,
+                    "triggered_at": _ensure_utc(row.triggered_at).isoformat(),
+                    "acknowledged_by": row.acknowledged_by,
+                    "acknowledged_at": _ensure_utc(row.acknowledged_at).isoformat() if row.acknowledged_at else None,
+                    "acknowledgment_note": row.acknowledgment_note,
+                    "resolved_by": row.resolved_by,
+                    "resolved_at": _ensure_utc(row.resolved_at).isoformat() if row.resolved_at else None,
+                }
+                results.append(item)
+            return results
+
         with self._lock:
             return list(self._active_alerts)
+
+    def _persist_alert(
+        self,
+        db: Session,
+        alert_key: str,
+        alert_data: dict[str, Any],
+        now: datetime,
+    ) -> ClinicalAlert:
+        row = ClinicalAlert(
+            alert_key=alert_key,
+            alert_type=alert_data["alert_type"],
+            severity=alert_data["severity"],
+            status="OPEN",
+            admission_id=alert_data["admission_id"],
+            patient_id=alert_data["patient_id"],
+            message=alert_data["message"],
+            payload_json=json.dumps(alert_data, default=str),
+            triggered_at=now,
+        )
+        db.add(row)
+        db.flush()
+        alert_data["id"] = row.id
+        alert_data["status"] = row.status
+        return row
+
+    def acknowledge_alert(
+        self,
+        db: Session,
+        alert_id: int,
+        user_id: int,
+        note: str | None = None,
+    ) -> dict[str, Any]:
+        alert_row = db.get(ClinicalAlert, alert_id)
+        if alert_row is None:
+            raise ValueError("Clinical alert not found")
+        if alert_row.status == "RESOLVED":
+            raise ValueError("Cannot acknowledge an already resolved alert")
+
+        now = datetime.now(timezone.utc)
+        alert_row.status = "ACKNOWLEDGED"
+        alert_row.acknowledged_by = user_id
+        alert_row.acknowledged_at = now
+        alert_row.acknowledgment_note = note.strip() if note and note.strip() else alert_row.acknowledgment_note
+
+        create_audit_log(
+            db,
+            user_id=user_id,
+            action="ACKNOWLEDGE_ALERT",
+            entity_type="clinical_alert",
+            entity_id=alert_row.id,
+            details=f"Alert #{alert_row.id} ({alert_row.alert_type}) acknowledged"
+            + (f": {alert_row.acknowledgment_note}" if alert_row.acknowledgment_note else ""),
+        )
+        db.commit()
+        db.refresh(alert_row)
+        return {
+            "id": alert_row.id,
+            "alert_type": alert_row.alert_type,
+            "severity": alert_row.severity,
+            "status": alert_row.status,
+            "admission_id": alert_row.admission_id,
+            "patient_id": alert_row.patient_id,
+            "message": alert_row.message,
+            "acknowledged_by": alert_row.acknowledged_by,
+            "acknowledged_at": _ensure_utc(alert_row.acknowledged_at).isoformat(),
+            "acknowledgment_note": alert_row.acknowledgment_note,
+        }
+
+    def resolve_alert(
+        self,
+        db: Session,
+        alert_id: int,
+        user_id: int,
+        note: str | None = None,
+    ) -> dict[str, Any]:
+        alert_row = db.get(ClinicalAlert, alert_id)
+        if alert_row is None:
+            raise ValueError("Clinical alert not found")
+        if alert_row.status == "RESOLVED":
+            raise ValueError("Alert is already resolved")
+
+        now = datetime.now(timezone.utc)
+        alert_row.status = "RESOLVED"
+        alert_row.resolved_by = user_id
+        alert_row.resolved_at = now
+        if note and note.strip():
+            alert_row.acknowledgment_note = note.strip()
+
+        create_audit_log(
+            db,
+            user_id=user_id,
+            action="RESOLVE_ALERT",
+            entity_type="clinical_alert",
+            entity_id=alert_row.id,
+            details=f"Alert #{alert_row.id} ({alert_row.alert_type}) resolved"
+            + (f": {note.strip()}" if note and note.strip() else ""),
+        )
+        db.commit()
+        db.refresh(alert_row)
+        return {
+            "id": alert_row.id,
+            "alert_type": alert_row.alert_type,
+            "severity": alert_row.severity,
+            "status": alert_row.status,
+            "admission_id": alert_row.admission_id,
+            "patient_id": alert_row.patient_id,
+            "message": alert_row.message,
+            "resolved_by": alert_row.resolved_by,
+            "resolved_at": _ensure_utc(alert_row.resolved_at).isoformat(),
+            "acknowledgment_note": alert_row.acknowledgment_note,
+        }
 
     def scan_facility_safety(
         self,
@@ -138,6 +290,7 @@ class ClinicalSafetyWatchdog:
                             "triggered_at": now.isoformat(),
                         }
                         generated_alerts.append(alert_data)
+                        self._persist_alert(db, alert_key, alert_data, now)
                         create_audit_log(
                             db,
                             user_id=actor_id,
@@ -203,6 +356,7 @@ class ClinicalSafetyWatchdog:
                             "triggered_at": now.isoformat(),
                         }
                         generated_alerts.append(alert_data)
+                        self._persist_alert(db, alert_key, alert_data, now)
                         create_audit_log(
                             db,
                             user_id=actor_id,
@@ -259,6 +413,7 @@ class ClinicalSafetyWatchdog:
                             "triggered_at": now.isoformat(),
                         }
                         generated_alerts.append(alert_data)
+                        self._persist_alert(db, alert_key, alert_data, now)
                         create_audit_log(
                             db,
                             user_id=actor_id,
@@ -267,6 +422,9 @@ class ClinicalSafetyWatchdog:
                             entity_id=admission.id,
                             details=f"Watchdog triggered overdue shift review alert for admission {admission.admission_number}",
                         )
+
+        if generated_alerts:
+            db.commit()
 
         # Update service telemetry
         with self._lock:

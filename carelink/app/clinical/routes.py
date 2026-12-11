@@ -8,6 +8,7 @@ from app.clinical.schemas import (
     ClinicalNoteResponse,
     HandoverSummary,
     TimelineEvent,
+    WatchdogAlertAction,
 )
 from app.clinical.service import (
     create_clinical_note,
@@ -158,10 +159,56 @@ def run_clinical_watchdog_scan_endpoint(
     "/watchdog/alerts",
 )
 def get_clinical_watchdog_alerts_endpoint(
+    status: str | None = None,
+    db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("DOCTOR", "NURSE", "ADMIN")),
 ):
-    """Returns currently active safety alerts tracked by the clinical watchdog."""
-    return watchdog.get_active_alerts()
+    """Returns persisted active safety alerts tracked by the clinical watchdog."""
+    return watchdog.get_active_alerts(db=db, status=status)
+
+
+@router.post(
+    "/watchdog/alerts/{alert_id}/acknowledge",
+)
+def acknowledge_watchdog_alert_endpoint(
+    alert_id: int,
+    payload: WatchdogAlertAction | None = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("DOCTOR", "NURSE", "ADMIN")),
+):
+    """Acknowledges a persisted clinical watchdog safety alert with SHA-256 audit logging."""
+    try:
+        return watchdog.acknowledge_alert(
+            db=db,
+            alert_id=alert_id,
+            user_id=current_user.id,
+            note=payload.note if payload else None,
+        )
+    except ValueError as err:
+        status_code = 404 if "not found" in str(err).lower() else 400
+        raise HTTPException(status_code=status_code, detail=str(err))
+
+
+@router.post(
+    "/watchdog/alerts/{alert_id}/resolve",
+)
+def resolve_watchdog_alert_endpoint(
+    alert_id: int,
+    payload: WatchdogAlertAction | None = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("DOCTOR", "NURSE", "ADMIN")),
+):
+    """Resolves a persisted clinical watchdog safety alert with SHA-256 audit logging."""
+    try:
+        return watchdog.resolve_alert(
+            db=db,
+            alert_id=alert_id,
+            user_id=current_user.id,
+            note=payload.note if payload else None,
+        )
+    except ValueError as err:
+        status_code = 404 if "not found" in str(err).lower() else 400
+        raise HTTPException(status_code=status_code, detail=str(err))
 
 
 @router.get(
