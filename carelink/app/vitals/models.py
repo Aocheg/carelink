@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
 
@@ -93,6 +93,18 @@ class VitalSign(Base):
     spo2: Mapped[float | None] = mapped_column(
         Float,
         nullable=True,
+    )
+
+    on_supplemental_oxygen: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+    )
+
+    consciousness_level: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False,
+        default="A",
     )
 
     measurement_status: Mapped[str] = mapped_column(

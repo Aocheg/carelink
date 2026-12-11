@@ -771,3 +771,88 @@ def test_clinical_routes_via_client(client, db):
     )
     assert discharge_resp.status_code == 200
     assert discharge_resp.json()["status"] == "DISCHARGED"
+
+
+def test_specimen_collection_and_full_news2_parameters(client, db):
+    from app.users.tokens import create_access_token
+
+    env = setup_clinical_environment(db)
+    admission = env["admission"]
+    doctor = env["doctor"]
+    nurse = env["nurse"]
+    lab_tech = env["lab_tech"]
+
+    doc_headers = {
+        "Authorization": f"Bearer {create_access_token(user_id=doctor.id, username=doctor.username, role=doctor.role)}"
+    }
+    nurse_headers = {
+        "Authorization": f"Bearer {create_access_token(user_id=nurse.id, username=nurse.username, role=nurse.role)}"
+    }
+    lab_headers = {
+        "Authorization": f"Bearer {create_access_token(user_id=lab_tech.id, username=lab_tech.username, role=lab_tech.role)}"
+    }
+
+    # 1. Doctor orders lab, Nurse collects specimen
+    order_resp = client.post(
+        "/investigations/orders",
+        headers=doc_headers,
+        json={
+            "admission_id": admission.id,
+            "test_name": "Arterial Blood Gas",
+            "category": "BIOCHEMISTRY",
+            "ordered_by": doctor.id,
+            "urgency": "STAT",
+        },
+    )
+    assert order_resp.status_code == 201
+    order_id = order_resp.json()["id"]
+
+    collect_resp = client.post(
+        f"/investigations/orders/{order_id}/collect",
+        headers=nurse_headers,
+        json={"notes": "Radial arterial sample drawn cleanly"},
+    )
+    assert collect_resp.status_code == 200
+    collected = collect_resp.json()
+    assert collected["status"] == "SAMPLE_COLLECTED"
+    assert collected["collected_by"] == nurse.id
+    assert collected["collected_at"] is not None
+
+    # Re-collecting SAMPLE_COLLECTED order fails -> 400
+    assert client.post(
+        f"/investigations/orders/{order_id}/collect",
+        headers=lab_headers,
+    ).status_code == 400
+
+    # Timeline includes SPECIMEN_COLLECTED
+    timeline_resp = client.get(f"/clinical/timeline/{admission.id}", headers=doc_headers)
+    assert timeline_resp.status_code == 200
+    assert any(ev["event_type"] == "SPECIMEN_COLLECTED" for ev in timeline_resp.json())
+
+    # 2. Vitals with supplemental O2 (+2) and ACVPU 'C' (+3) = +5 NEWS2 even with normal other params
+    vitals_resp = client.post(
+        "/vitals/",
+        headers=nurse_headers,
+        json={
+            "admission_id": admission.id,
+            "recorded_by": nurse.id,
+            "systolic_bp": 120,
+            "diastolic_bp": 80,
+            "pulse": 75,
+            "temperature": 37.0,
+            "respiratory_rate": 16,
+            "spo2": 97.0,
+            "on_supplemental_oxygen": True,
+            "consciousness_level": "C",
+            "measurement_status": "COMPLETE",
+        },
+    )
+    assert vitals_resp.status_code == 201
+    assert vitals_resp.json()["on_supplemental_oxygen"] is True
+    assert vitals_resp.json()["consciousness_level"] == "C"
+
+    alerts_resp = client.get(f"/clinical/alerts/{admission.id}", headers=doc_headers)
+    assert alerts_resp.status_code == 200
+    alerts_data = alerts_resp.json()
+    assert alerts_data["news2_score"] == 5
+    assert any(a["parameter"] == "CONSCIOUSNESS" and a["severity"] == "CRITICAL" for a in alerts_data["vital_alerts"])

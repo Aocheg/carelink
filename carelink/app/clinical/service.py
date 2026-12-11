@@ -150,6 +150,8 @@ def generate_handover_summary(
             "temperature": latest_vital.temperature,
             "respiratory_rate": latest_vital.respiratory_rate,
             "spo2": latest_vital.spo2,
+            "on_supplemental_oxygen": getattr(latest_vital, "on_supplemental_oxygen", False),
+            "consciousness_level": getattr(latest_vital, "consciousness_level", "A"),
             "measurement_status": latest_vital.measurement_status,
         }
 
@@ -398,6 +400,19 @@ def get_unified_clinical_timeline(
                     "critical_alert": res.critical_alert,
                     "is_abnormal": res.is_abnormal,
                     "reference_range": res.reference_range,
+                },
+            })
+
+        if getattr(inv, "collected_at", None):
+            timeline.append({
+                "event_type": "SPECIMEN_COLLECTED",
+                "timestamp": inv.collected_at,
+                "title": f"Specimen Collected: {inv.test_name}",
+                "description": f"Diagnostic sample collected for order #{inv.id} ({inv.urgency})",
+                "recorded_by": inv.collected_by,
+                "metadata": {
+                    "order_id": inv.id,
+                    "urgency": inv.urgency,
                 },
             })
 

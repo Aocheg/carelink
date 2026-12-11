@@ -3,18 +3,20 @@ from sqlalchemy.orm import Session
 
 from app.database.connection import get_db
 from app.investigations.schemas import (
+    InvestigationCollectRequest,
     InvestigationOrderCreate,
     InvestigationOrderResponse,
     InvestigationResultCreate,
     InvestigationResultResponse,
 )
 from app.investigations.service import (
+    collect_investigation_specimen,
     create_investigation_order,
     get_investigations_by_admission,
     get_late_investigations,
     record_investigation_result,
 )
-from app.users.dependencies import require_permission
+from app.users.dependencies import require_permission, require_roles
 from app.users.models import User
 
 router = APIRouter(
@@ -40,6 +42,28 @@ def create_investigation_order_endpoint(
         return create_investigation_order(db, secured_order)
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err))
+
+
+@router.post(
+    "/orders/{order_id}/collect",
+    response_model=InvestigationOrderResponse,
+)
+def collect_investigation_specimen_endpoint(
+    order_id: int,
+    payload: InvestigationCollectRequest | None = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("NURSE", "LABORATORY_STAFF", "LAB_TECH", "DOCTOR", "ADMIN")),
+):
+    try:
+        return collect_investigation_specimen(
+            db,
+            order_id=order_id,
+            collected_by=current_user.id,
+            notes=payload.notes if payload else None,
+        )
+    except ValueError as err:
+        status_code = 404 if "not found" in str(err).lower() else 400
+        raise HTTPException(status_code=status_code, detail=str(err))
 
 
 @router.get(

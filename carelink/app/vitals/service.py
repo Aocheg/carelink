@@ -107,6 +107,8 @@ def create_vital_sign(db: Session, vital_data):
         temperature=vital_data.temperature,
         respiratory_rate=vital_data.respiratory_rate,
         spo2=vital_data.spo2,
+        on_supplemental_oxygen=bool(getattr(vital_data, "on_supplemental_oxygen", False)),
+        consciousness_level=(getattr(vital_data, "consciousness_level", "A") or "A").strip().upper(),
         measurement_status=vital_data.measurement_status,
         not_measured_reason=vital_data.not_measured_reason,
         notes=vital_data.notes,

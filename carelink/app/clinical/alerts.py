@@ -63,6 +63,15 @@ def calculate_news2_score(vitals: Any) -> int:
         elif (35.1 <= temp <= 36.0) or (38.1 <= temp <= 39.0):
             score += 1
 
+    # 6. Supplemental Oxygen (+2 points in NEWS2)
+    if getattr(vitals, "on_supplemental_oxygen", False):
+        score += 2
+
+    # 7. Consciousness Level / ACVPU (+3 points for any non-Alert state: C, V, P, U)
+    acvpu = (getattr(vitals, "consciousness_level", None) or "A").strip().upper()
+    if acvpu in {"C", "V", "P", "U"}:
+        score += 3
+
     return score
 
 
@@ -163,5 +172,21 @@ def evaluate_clinical_alerts(vitals: Any) -> list[dict]:
                 "message": f"Severe bradypnea (Respiratory Rate {rr}/min < 8/min). Respiratory arrest risk.",
                 "action": "Bag-valve-mask readiness and immediate medical intervention.",
             })
+
+    # Consciousness Level (ACVPU)
+    acvpu = (getattr(vitals, "consciousness_level", None) or "A").strip().upper()
+    if acvpu in {"C", "V", "P", "U"}:
+        labels = {
+            "C": "New Confusion",
+            "V": "Responds to Voice only",
+            "P": "Responds to Pain only",
+            "U": "Unresponsive",
+        }
+        alerts.append({
+            "parameter": "CONSCIOUSNESS",
+            "severity": "CRITICAL",
+            "message": f"Altered level of consciousness (ACVPU '{acvpu}': {labels[acvpu]}).",
+            "action": "Immediate airway/neurological assessment, capillary blood glucose, and urgent medical review.",
+        })
 
     return alerts

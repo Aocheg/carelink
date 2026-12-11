@@ -20,11 +20,23 @@ class VitalSignCreate(BaseModel):
 
     spo2: float | None = Field(default=None, ge=0.0, le=100.0)
 
+    on_supplemental_oxygen: bool = False
+    consciousness_level: str = "A"
+
     measurement_status: str = "COMPLETE"
 
     not_measured_reason: str | None = None
 
     notes: str | None = None
+
+    @field_validator("consciousness_level")
+    @classmethod
+    def validate_consciousness_level(cls, value: str) -> str:
+        cleaned = (value or "A").strip().upper()
+        allowed = {"A", "C", "V", "P", "U"}
+        if cleaned not in allowed:
+            raise ValueError("consciousness_level must be one of A, C, V, P, U (ACVPU)")
+        return cleaned
 
     @field_validator("measurement_status")
     @classmethod
@@ -129,6 +141,8 @@ class VitalSignResponse(BaseModel):
     temperature: float | None
     respiratory_rate: int | None
     spo2: float | None
+    on_supplemental_oxygen: bool = False
+    consciousness_level: str = "A"
 
     measurement_status: str
     not_measured_reason: str | None

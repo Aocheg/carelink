@@ -182,3 +182,51 @@ def get_late_investigations(
             })
 
     return late_orders
+
+
+def collect_investigation_specimen(
+    db: Session,
+    order_id: int,
+    collected_by: int,
+    notes: str | None = None,
+) -> InvestigationOrder:
+    order = db.get(InvestigationOrder, order_id)
+    if order is None:
+        raise ValueError("Investigation order not found")
+
+    if order.status != "ORDERED":
+        raise ValueError(f"Cannot collect specimen for order with status {order.status}")
+
+    user = db.get(User, collected_by)
+    if user is None or not user.is_active:
+        raise ValueError("Collecting healthcare worker is invalid or inactive")
+
+    allowed_roles = ("NURSE", "LABORATORY_STAFF", "LAB_TECH", "DOCTOR", "ADMIN")
+    if user.role not in allowed_roles:
+        raise ValueError(
+            f"User with role '{user.role}' cannot collect specimens."
+        )
+
+    now = datetime.now(timezone.utc)
+    order.status = "SAMPLE_COLLECTED"
+    order.collected_by = collected_by
+    order.collected_at = now
+    order.updated_at = now
+
+    try:
+        db.flush()
+        note_suffix = f" ({notes.strip()})" if notes and notes.strip() else ""
+        create_audit_log(
+            db,
+            user_id=collected_by,
+            action="COLLECT_SAMPLE",
+            entity_type="INVESTIGATION",
+            entity_id=order.id,
+            details=f"Specimen collected for {order.test_name} (Order #{order.id}){note_suffix}",
+        )
+        db.commit()
+        db.refresh(order)
+        return order
+    except Exception:
+        db.rollback()
+        raise

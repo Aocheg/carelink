@@ -61,6 +61,10 @@ class InvestigationResultResponse(BaseModel):
     created_at: datetime
 
 
+class InvestigationCollectRequest(BaseModel):
+    notes: str | None = Field(default=None, max_length=500)
+
+
 class InvestigationOrderResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -73,5 +77,7 @@ class InvestigationOrderResponse(BaseModel):
     urgency: str
     clinical_indication: str | None = None
     status: str
+    collected_by: int | None = None
+    collected_at: datetime | None = None
     results: list[InvestigationResultResponse] = []
     created_at: datetime

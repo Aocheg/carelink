@@ -53,6 +53,15 @@ class InvestigationOrder(Base):
         default="ORDERED",
     )
 
+    collected_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=True,
+    )
+
+    collected_at: Mapped[datetime | None] = mapped_column(
+        nullable=True,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
